@@ -87,7 +87,11 @@ Washing machine:
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
 | Remote control | Binary sensor | On when the machine accepts commands |
-| Pause, Resume, Stop | Buttons | Send the command to the machine |
+| Pause | Button | Available while a program is running |
+| Resume | Button | Available while a program is paused |
+| Stop | Button | Stops the program, or cancels a delayed start |
+
+The buttons are unavailable while remote control is off on the machine.
 
 Tumble dryer, oven and dishwasher each have a **State** sensor.
 

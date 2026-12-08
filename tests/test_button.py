@@ -1,13 +1,30 @@
 """Tests for the buttons that command a washing machine."""
 
+import json
+
 from homeassistant.exceptions import HomeAssistantError
 import pytest
 
 from custom_components.candy_hoover.api.const import ApplianceType
 
-from . import READ0, WRITE, entity_id_of, load_fixture, make_entry, setup_entry
+from . import (
+    READ0,
+    WRITE,
+    entity_id_of,
+    load_fixture,
+    make_entry,
+    setup_entry,
+    state_of,
+)
 
 WM = load_fixture("washing_machine.json")
+
+
+def machine(**changes: str) -> str:
+    """Return the sample status with some fields changed."""
+    doc = json.loads(WM)
+    doc["statusLavatrice"].update(changes)
+    return json.dumps(doc)
 
 
 async def press(hass, entry, key):
@@ -21,15 +38,19 @@ async def press(hass, entry, key):
 
 
 @pytest.mark.parametrize(
-    ("key", "query"),
+    ("key", "query", "mode"),
     [
-        ("pause", "Write=1&StSt=3"),
-        ("resume", "Write=1&StSt=1"),
-        ("stop", "Write=1&StSt=0&DelMd=0"),
+        ("pause", "Write=1&StSt=3", "2"),
+        ("resume", "Write=1&StSt=1", "3"),
+        ("stop", "Write=1&StSt=0&DelMd=0", "2"),
+        ("stop", "Write=1&StSt=0&DelMd=0", "5"),
+        ("stop", "Write=1&StSt=0&DelMd=0", "1"),
     ],
 )
-async def test_button_sends_command_then_refreshes(hass, aioclient_mock, key, query):
-    aioclient_mock.get(READ0, text=WM)
+async def test_button_sends_command_then_refreshes(
+    hass, aioclient_mock, key, query, mode
+):
+    aioclient_mock.get(READ0, text=machine(MachMd=mode))
     aioclient_mock.get(WRITE, text="")
     entry = make_entry()
     await setup_entry(hass, entry)
@@ -38,8 +59,37 @@ async def test_button_sends_command_then_refreshes(hass, aioclient_mock, key, qu
     assert urls[-2:] == [f"{WRITE}?encrypted=0&{query}", READ0]
 
 
+@pytest.mark.parametrize(
+    ("key", "changes"),
+    [
+        # A bare StSt=1 starts the selected program on an idle machine, so
+        # Resume must only be offered while a program is paused.
+        ("resume", {"MachMd": "1"}),
+        ("resume", {"MachMd": "2"}),
+        ("resume", {"MachMd": "5"}),
+        ("resume", {"MachMd": "7"}),
+        ("pause", {"MachMd": "1"}),
+        ("pause", {"MachMd": "3"}),
+        ("pause", {"MachMd": "5"}),
+        ("pause", {"MachMd": "2", "WiFiStatus": "0"}),
+        ("resume", {"MachMd": "3", "WiFiStatus": "0"}),
+        ("stop", {"MachMd": "2", "WiFiStatus": "0"}),
+    ],
+)
+async def test_button_is_unavailable_when_its_command_does_not_apply(
+    hass, aioclient_mock, key, changes
+):
+    aioclient_mock.get(READ0, text=machine(**changes))
+    aioclient_mock.get(WRITE, text="")
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "button", key).state == "unavailable"
+    await press(hass, entry, key)
+    assert not [c for c in aioclient_mock.mock_calls if "http-write" in str(c[1])]
+
+
 async def test_failed_command_raises(hass, aioclient_mock):
-    aioclient_mock.get(READ0, text=WM)
+    aioclient_mock.get(READ0, text=machine(MachMd="2"))
     aioclient_mock.get(WRITE, status=500, text="")
     entry = make_entry()
     await setup_entry(hass, entry)
