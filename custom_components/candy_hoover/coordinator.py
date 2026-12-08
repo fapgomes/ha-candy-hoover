@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api.client import CandyHooverClient
@@ -58,3 +60,15 @@ class CandyHooverCoordinator(DataUpdateCoordinator[ApplianceStatus]):
             )
         self.raw = raw
         return status
+
+    async def async_send_command(self, params: Mapping[str, int]) -> None:
+        """Send a command to the appliance, then read its new status."""
+        try:
+            await self.client.write(params)
+        except CandyHooverError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        await self.async_request_refresh()

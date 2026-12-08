@@ -11,7 +11,11 @@ from .api.const import Encryption
 from .const import CONF_ENCRYPTION, CONF_KEY
 from .coordinator import CandyHooverConfigEntry, CandyHooverCoordinator
 
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: CandyHooverConfigEntry) -> bool:

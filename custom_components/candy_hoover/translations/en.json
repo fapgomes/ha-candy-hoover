@@ -1,5 +1,21 @@
 {
   "entity": {
+    "binary_sensor": {
+      "remote_control": {
+        "name": "Remote control"
+      }
+    },
+    "button": {
+      "pause": {
+        "name": "Pause"
+      },
+      "resume": {
+        "name": "Resume"
+      },
+      "stop": {
+        "name": "Stop"
+      }
+    },
     "sensor": {
       "machine_state": {
         "name": "State",
@@ -50,6 +66,11 @@
           "finished": "Finished"
         }
       }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The appliance did not accept the command: {error}"
     }
   }
 }
