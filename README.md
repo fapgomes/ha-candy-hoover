@@ -114,6 +114,8 @@ are saved once, each under a name of your choice:
    temperature and the spin speed the machine reports for the program selected
    on it at that moment. Give it a name and save.
 
+![The form that adds a program, filled in with what the machine reports](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/add-program.png)
+
 Repeat for each program. The same menu changes and removes saved programs.
 
 To start one, enable remote control on the machine, choose the program in the
