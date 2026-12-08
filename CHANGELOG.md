@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-08
+
+A start with no delay is not yet checked on a real machine.
+
+### Added
+
+- Washing machine: programs can be saved under names of your choice, with
+  **Configure** on the appliance. The machine does not list its programs, so
+  adding one reads the number, the code, the temperature and the spin speed of
+  the program selected on the machine at that moment.
+- Washing machine: a **Program** selector with the saved programs, numbers for
+  the temperature, the spin speed and the start delay, and a **Start** button,
+  to start a program from the device page. Choosing a program takes on the
+  temperature and the spin speed it was saved with. Start is available while
+  the machine is idle, remote control is on and a program is chosen.
+- The diagnostics include the saved programs.
+
 ## [0.3.0] - 2026-12-08
 
 Stopping a program and starting one after a delay are now checked on a real
