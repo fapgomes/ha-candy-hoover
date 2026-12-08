@@ -20,5 +20,6 @@ async def async_get_config_entry_diagnostics(
     """Return the entry settings and the last status, as the appliance sent it."""
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
+        "options": dict(entry.options),
         "status": entry.runtime_data.raw,
     }
