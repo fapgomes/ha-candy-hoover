@@ -29,4 +29,5 @@ real hardware.
 - Requests to an appliance are spaced at least 3 seconds apart, and the status
   is read once a minute.
 - English and Portuguese translations.
-- HACS-ready repository layout, for Home Assistant 2026.9.0 or newer.
+- Repository layout ready for the Home Assistant Marketplace. Needs Home
+  Assistant 2026.9.0 or newer.

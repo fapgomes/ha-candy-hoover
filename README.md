@@ -1,4 +1,4 @@
-# Candy Hoover for Home Assistant
+# Candy and Hoover Machines for Home Assistant
 
 A local integration for Candy and Hoover appliances that speak the Simply-Fi /
 Wizard HTTP protocol on your own network. It reads the state of the appliance
@@ -35,15 +35,21 @@ this integration.
 
 ## Installation
 
-With [HACS](https://hacs.xyz/), as a custom repository:
+### With the Marketplace (recommended)
 
-1. Open HACS, then the menu in the top right corner, then **Custom
-   repositories**.
-2. Add `https://github.com/fapgomes/ha-candy-hoover` with the type
-   **Integration**.
-3. Find **Candy Hoover** in HACS, download it, and restart Home Assistant.
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fapgomes&repository=ha-candy-hoover&category=integration)
 
-By hand: copy the `custom_components/candy_hoover` directory into the
+The Marketplace is part of Home Assistant 2026.11 and newer.
+
+1. Click the button above. If the Marketplace does not know this repository
+   yet, go to **Settings > Marketplace**, select **Add from link** in the
+   upper-right corner, enter `https://github.com/fapgomes/ha-candy-hoover` under
+   **GitHub link**, and select **Add**.
+2. Install **Candy Hoover** and restart Home Assistant.
+
+### Manual
+
+Copy the `custom_components/candy_hoover` directory into the
 `custom_components` directory of your Home Assistant configuration, and restart
 Home Assistant.
 
