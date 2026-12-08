@@ -80,11 +80,12 @@ Washing machine:
 | State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished |
 | Phase | Sensor | Prewash, wash, rinse, last rinse, spin, drying, steam and others |
 | Remaining time | Sensor | Minutes; 0 when no program is running |
-| Delayed start | Sensor | Minutes of delay set on the machine |
+| Delayed start | Sensor | Minutes until the program starts; 0 when no delayed start is set |
 | Program | Sensor | Number of the selected program |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm |
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
+| Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Pause, Resume, Stop | Buttons | Send the command to the machine |
 

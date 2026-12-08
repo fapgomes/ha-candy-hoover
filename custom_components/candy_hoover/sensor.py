@@ -57,6 +57,20 @@ def _remaining_time(status: WashingMachineStatus) -> int:
     return 0
 
 
+def _delayed_start(status: WashingMachineStatus) -> int:
+    """Return the minutes until the program starts, or 0 when no delay is set.
+
+    Outside a delayed start the machine keeps counting the field down, even
+    after the delay was cancelled, so its value means nothing then.
+    """
+    if status.machine_state in (
+        MachineState.DELAYED_START_SELECTION,
+        MachineState.DELAYED_START_PROGRAMMED,
+    ):
+        return status.delay_minutes or 0
+    return 0
+
+
 SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
     ApplianceType.WASHING_MACHINE: (
         _state_sensor("machine_state", MachineState),
@@ -79,7 +93,7 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             translation_key="delayed_start",
             device_class=SensorDeviceClass.DURATION,
             native_unit_of_measurement=UnitOfTime.MINUTES,
-            value_fn=lambda status: status.delay_minutes,
+            value_fn=_delayed_start,
         ),
         CandyHooverSensorDescription(
             key="program",
@@ -92,6 +106,7 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             key="temperature",
             device_class=SensorDeviceClass.TEMPERATURE,
             native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            suggested_display_precision=0,
             value_fn=lambda status: status.temperature,
         ),
         CandyHooverSensorDescription(
@@ -99,6 +114,12 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             translation_key="spin_speed",
             native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
             value_fn=lambda status: status.spin_speed,
+        ),
+        CandyHooverSensorDescription(
+            key="program_code",
+            translation_key="program_code",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda status: status.program_code,
         ),
         CandyHooverSensorDescription(
             key="error_code",

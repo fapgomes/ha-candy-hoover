@@ -98,6 +98,9 @@
       "program": {
         "name": "Program"
       },
+      "program_code": {
+        "name": "Program code"
+      },
       "spin_speed": {
         "name": "Spin speed"
       },

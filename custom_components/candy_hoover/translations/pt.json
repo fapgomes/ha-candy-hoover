@@ -98,6 +98,9 @@
       "program": {
         "name": "Programa"
       },
+      "program_code": {
+        "name": "Código do programa"
+      },
       "spin_speed": {
         "name": "Centrifugação"
       },

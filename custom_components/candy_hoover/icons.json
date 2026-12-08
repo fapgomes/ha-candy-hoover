@@ -32,6 +32,9 @@
       "program": {
         "default": "mdi:format-list-numbered"
       },
+      "program_code": {
+        "default": "mdi:pound"
+      },
       "spin_speed": {
         "default": "mdi:speedometer"
       },
