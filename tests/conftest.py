@@ -7,6 +7,12 @@ from custom_components.candy_hoover.api import client
 
 
 @pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations):
+    """Let Home Assistant load the integration under test."""
+    return
+
+
+@pytest.fixture(autouse=True)
 def fast_client(monkeypatch):
     """Remove the wait between requests and anything another test left behind."""
     monkeypatch.setattr(client, "MIN_REQUEST_INTERVAL", 0.0)

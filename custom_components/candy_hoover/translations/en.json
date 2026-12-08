@@ -1,0 +1,55 @@
+{
+  "entity": {
+    "sensor": {
+      "machine_state": {
+        "name": "State",
+        "state": {
+          "idle": "Idle",
+          "running": "Running",
+          "paused": "Paused",
+          "delayed_start_selection": "Choosing delayed start",
+          "delayed_start_programmed": "Delayed start set",
+          "error": "Error",
+          "finished": "Finished"
+        }
+      },
+      "wash_phase": {
+        "name": "Phase",
+        "state": {
+          "stopped": "Stopped",
+          "prewash": "Prewash",
+          "wash": "Wash",
+          "rinse": "Rinse",
+          "last_rinse": "Last rinse",
+          "end": "End",
+          "drying": "Drying",
+          "error": "Error",
+          "steam": "Steam",
+          "good_night": "Good night",
+          "spin": "Spin"
+        }
+      },
+      "remaining_time": {
+        "name": "Remaining time"
+      },
+      "oven_state": {
+        "name": "State",
+        "state": {
+          "idle": "Idle",
+          "heating": "Heating"
+        }
+      },
+      "dishwasher_state": {
+        "name": "State",
+        "state": {
+          "idle": "Idle",
+          "prewash": "Prewash",
+          "wash": "Wash",
+          "rinse": "Rinse",
+          "drying": "Drying",
+          "finished": "Finished"
+        }
+      }
+    }
+  }
+}

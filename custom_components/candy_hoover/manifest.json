@@ -1,0 +1,12 @@
+{
+  "domain": "candy_hoover",
+  "name": "Candy Hoover",
+  "codeowners": ["@fapgomes"],
+  "config_flow": true,
+  "documentation": "https://github.com/fapgomes/ha-candy-hoover",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/fapgomes/ha-candy-hoover/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
