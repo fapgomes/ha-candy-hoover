@@ -64,3 +64,12 @@ def test_recover_key_is_bounded(monkeypatch):
     monkeypatch.setattr(crypto, "MAX_KEY_ATTEMPTS", 0)
     ciphertext = xor(load_fixture("washing_machine.json").encode(), KEY.encode())
     assert recover_key(ciphertext) is None
+
+
+def test_recover_key_bound_covers_the_whole_search(monkeypatch):
+    tried = []
+    monkeypatch.setattr(crypto, "MAX_KEY_ATTEMPTS", 1)
+    monkeypatch.setattr(crypto, "_is_status", lambda plaintext: tried.append(plaintext))
+    ciphertext = xor(load_fixture("washing_machine.json").encode(), KEY.encode())
+    assert recover_key(ciphertext) is None
+    assert len(tried) == 1

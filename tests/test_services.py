@@ -64,7 +64,13 @@ async def test_start_program_defaults(hass, aioclient_mock):
 
 @pytest.mark.parametrize(
     "data",
-    [{"program": -1}, {"program": 11, "delay": 1441}, {"program": "abc"}, {}],
+    [
+        {"program": -1},
+        {"program": 11, "delay": 1441},
+        {"program": 11, "program_code": -1},
+        {"program": "abc"},
+        {},
+    ],
 )
 async def test_start_program_rejects_bad_input(hass, aioclient_mock, data):
     device_id = await start_machine(hass, aioclient_mock)

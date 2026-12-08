@@ -35,7 +35,7 @@
     "error": {
       "cannot_connect": "O aparelho não respondeu. Confirme que está ligado e que o endereço está certo.",
       "invalid_key": "Essa chave não decifra o que o aparelho envia. Tem de ter exatamente 16 caracteres.",
-      "invalid_response": "Alguma coisa respondeu nesse endereço, mas não da forma que estes aparelhos respondem."
+      "invalid_response": "Alguma coisa respondeu nesse endereço, mas não da forma que estes aparelhos respondem. Se for um deles, pode estar ocupado: espere uns segundos e tente de novo."
     },
     "abort": {
       "already_configured": "Este endereço já está configurado.",

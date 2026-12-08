@@ -119,11 +119,17 @@ async def detect(session: aiohttp.ClientSession, host: str) -> Detection:
         ciphertext = bytes.fromhex(body)
     except ValueError as err:
         raise CandyHooverResponseError("Encrypted response is not hex") from err
+    if not ciphertext:
+        raise CandyHooverResponseError("Appliance sent an empty answer")
     try:
         payload = _parse_body(body, Encryption.HEX, None)
-        return Detection(Encryption.HEX, None, detect_appliance_type(payload))
     except CandyHooverResponseError:
-        pass
+        # A refusal that reads without a key means the appliance is busy. No
+        # key would turn that answer into a status.
+        if _mentions_bad_request(body, Encryption.HEX, None):
+            raise
+    else:
+        return Detection(Encryption.HEX, None, detect_appliance_type(payload))
 
     # The search is CPU-bound, so it runs off the event loop.
     key = await asyncio.to_thread(recover_key, ciphertext)
@@ -144,6 +150,10 @@ async def _get(
             wait = MIN_REQUEST_INTERVAL - (loop.time() - gate.last_request)
             if wait > 0:
                 await _sleep(wait)
+        # aiohttp itself repeats a GET once, immediately, when the connection
+        # drops before an answer arrives, and that repeat is not spaced. It is
+        # left on because it also covers a pooled connection the appliance had
+        # already closed, where the first attempt never reached it.
         try:
             async with session.get(
                 f"http://{host}/{path_and_query}",

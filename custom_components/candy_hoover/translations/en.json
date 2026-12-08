@@ -35,7 +35,7 @@
     "error": {
       "cannot_connect": "The appliance did not answer. Check that it is switched on and that the address is right.",
       "invalid_key": "That key does not decrypt what the appliance sends. It must have exactly 16 characters.",
-      "invalid_response": "Something answered at that address, but not in the way these appliances do."
+      "invalid_response": "Something answered at that address, but not in the way these appliances do. If it is one of them, it may be busy: wait a few seconds and try again."
     },
     "abort": {
       "already_configured": "This address is already set up.",

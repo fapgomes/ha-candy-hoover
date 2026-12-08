@@ -1,8 +1,11 @@
 """Tests for detecting how an appliance talks and what it is."""
 
+import threading
+
 import aiohttp
 import pytest
 
+from custom_components.candy_hoover.api import client
 from custom_components.candy_hoover.api.client import Detection, detect
 from custom_components.candy_hoover.api.const import ApplianceType, Encryption
 from custom_components.candy_hoover.api.crypto import xor
@@ -62,3 +65,33 @@ async def test_detect_unreachable(session, aioclient_mock):
     with pytest.raises(CandyHooverConnectionError):
         await detect(session, HOST)
     assert aioclient_mock.call_count == 1
+
+
+async def test_detect_rejects_an_http_error_on_the_encrypted_read(session, aioclient_mock):
+    aioclient_mock.get(READ0, text=BAD)
+    aioclient_mock.get(READ1, status=500, text=xor(WM.encode(), KEY.encode()).hex())
+    with pytest.raises(CandyHooverResponseError):
+        await detect(session, HOST)
+
+
+@pytest.mark.parametrize("body", [BAD.encode().hex(), "", b'{"statusNew": {}}'.hex()])
+async def test_detect_does_not_ask_for_a_key_when_the_answer_is_readable(session, aioclient_mock, body):
+    aioclient_mock.get(READ0, text=BAD)
+    aioclient_mock.get(READ1, text=body)
+    with pytest.raises(CandyHooverResponseError):
+        await detect(session, HOST)
+
+
+async def test_key_recovery_runs_off_the_event_loop(session, aioclient_mock, monkeypatch):
+    threads = []
+    recover_key = client.recover_key
+
+    def spy(ciphertext):
+        threads.append(threading.current_thread())
+        return recover_key(ciphertext)
+
+    monkeypatch.setattr(client, "recover_key", spy)
+    aioclient_mock.get(READ0, text=BAD)
+    aioclient_mock.get(READ1, text=xor(DW.encode(), KEY.encode()).hex())
+    assert (await detect(session, HOST)).key == KEY
+    assert threads and threading.current_thread() not in threads

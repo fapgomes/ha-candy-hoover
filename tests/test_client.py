@@ -7,7 +7,7 @@ import aiohttp
 import pytest
 
 from custom_components.candy_hoover.api import client
-from custom_components.candy_hoover.api.client import CandyHooverClient
+from custom_components.candy_hoover.api.client import CandyHooverClient, detect
 from custom_components.candy_hoover.api.const import Encryption
 from custom_components.candy_hoover.api.crypto import xor
 from custom_components.candy_hoover.api.errors import (
@@ -134,3 +134,58 @@ async def test_different_hosts_do_not_wait_for_each_other(session, aioclient_moc
     await make(session).read()
     await CandyHooverClient(session, "192.0.2.20", Encryption.PLAIN).read()
     assert sleeps == []
+
+
+@pytest.mark.parametrize(("encryption", "key"), [(Encryption.HEX, None), (Encryption.XOR, KEY)])
+async def test_write_rejects_an_encoded_bad_request(session, aioclient_mock, encryption, key):
+    body = b'{"response":"BAD REQUEST"}'
+    if key:
+        body = xor(body, key.encode())
+    aioclient_mock.get(WRITE, text=body.hex())
+    with pytest.raises(CandyHooverResponseError):
+        await make(session, encryption, key).write({"StSt": 3})
+
+
+async def test_requests_have_a_timeout():
+    seen = {}
+
+    class Session:
+        def get(self, url, **kwargs):
+            seen.update(kwargs)
+            raise aiohttp.ClientError
+
+    with pytest.raises(CandyHooverConnectionError):
+        await CandyHooverClient(Session(), HOST, Encryption.PLAIN).read()
+    assert seen["timeout"].total == client.REQUEST_TIMEOUT
+
+
+async def test_a_failed_request_still_spaces_the_next_one(session, aioclient_mock, monkeypatch):
+    sleeps: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    monkeypatch.setattr(client, "MIN_REQUEST_INTERVAL", 3.0)
+    monkeypatch.setattr(client, "_sleep", fake_sleep)
+    aioclient_mock.get(READ0, exc=aiohttp.ClientError)
+    c = make(session)
+    for _ in range(2):
+        with pytest.raises(CandyHooverConnectionError):
+            await c.read()
+    assert len(sleeps) == 1 and 2.5 < sleeps[0] <= 3.0
+
+
+async def test_every_request_to_an_appliance_shares_one_queue(session, aioclient_mock, monkeypatch):
+    sleeps: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    monkeypatch.setattr(client, "MIN_REQUEST_INTERVAL", 3.0)
+    monkeypatch.setattr(client, "_sleep", fake_sleep)
+    aioclient_mock.get(READ0, text=WM)
+    aioclient_mock.get(WRITE, text="")
+    await make(session).write({"StSt": 3})
+    await make(session).read()
+    await detect(session, HOST)
+    assert len(sleeps) == 2 and all(2.5 < delay <= 3.0 for delay in sleeps)

@@ -54,3 +54,13 @@ async def test_unknown_state_code_shows_unknown(hass, aioclient_mock):
     entry = make_entry()
     await setup_entry(hass, entry)
     assert state_of(hass, entry, "sensor", "state").state == "unknown"
+
+
+async def test_remaining_time_is_kept_while_paused(hass, aioclient_mock):
+    doc = json.loads(WM)
+    doc["statusLavatrice"]["MachMd"] = "3"
+    aioclient_mock.get(READ0, text=json.dumps(doc))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "sensor", "state").state == "paused"
+    assert state_of(hass, entry, "sensor", "remaining_time").state == "23"
