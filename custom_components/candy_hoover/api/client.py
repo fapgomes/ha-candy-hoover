@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from dataclasses import dataclass
 import json
 from typing import Any
 
 import aiohttp
 
-from .const import Encryption
-from .crypto import decode_response, encode_command
-from .errors import CandyHooverConnectionError, CandyHooverResponseError
+from .const import ApplianceType, Encryption
+from .crypto import decode_response, encode_command, recover_key
+from .errors import (
+    CandyHooverConnectionError,
+    CandyHooverResponseError,
+    KeyNotFoundError,
+)
+from .models import detect_appliance_type
 
 # The appliances answer BAD REQUEST when asked too often.
 MIN_REQUEST_INTERVAL: float = 3.0
@@ -81,6 +87,50 @@ class CandyHooverClient:
         if status != 200:
             raise CandyHooverResponseError(f"Appliance answered HTTP status {status}")
         return _parse_body(body, self._encryption, self._key)
+
+
+@dataclass(frozen=True, slots=True)
+class Detection:
+    """How an appliance encodes payloads, and what kind of appliance it is."""
+
+    encryption: Encryption
+    key: str | None
+    appliance_type: ApplianceType
+
+
+async def detect(session: aiohttp.ClientSession, host: str) -> Detection:
+    """Work out the encryption mode, the key and the appliance type.
+
+    Tries a plain read first, then an encrypted one that may turn out to be
+    only hex-encoded, and recovers the XOR key as a last resort.
+    """
+    status, body = await _get(session, host, "http-read.json?encrypted=0")
+    if status == 200:
+        try:
+            payload = _parse_body(body, Encryption.PLAIN, None)
+            return Detection(Encryption.PLAIN, None, detect_appliance_type(payload))
+        except CandyHooverResponseError:
+            pass
+
+    status, body = await _get(session, host, "http-read.json?encrypted=1")
+    if status != 200:
+        raise CandyHooverResponseError(f"Appliance answered HTTP status {status}")
+    try:
+        ciphertext = bytes.fromhex(body)
+    except ValueError as err:
+        raise CandyHooverResponseError("Encrypted response is not hex") from err
+    try:
+        payload = _parse_body(body, Encryption.HEX, None)
+        return Detection(Encryption.HEX, None, detect_appliance_type(payload))
+    except CandyHooverResponseError:
+        pass
+
+    # The search is CPU-bound, so it runs off the event loop.
+    key = await asyncio.to_thread(recover_key, ciphertext)
+    if key is None:
+        raise KeyNotFoundError("Could not recover the encryption key")
+    payload = _parse_body(body, Encryption.XOR, key)
+    return Detection(Encryption.XOR, key, detect_appliance_type(payload))
 
 
 async def _get(
