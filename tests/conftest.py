@@ -1,5 +1,7 @@
 """Fixtures shared by the tests."""
 
+from unittest.mock import patch
+
 import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -23,3 +25,12 @@ def fast_client(monkeypatch):
 def session(hass, aioclient_mock):
     """Return the Home Assistant HTTP session, answered by aioclient_mock."""
     return async_get_clientsession(hass)
+
+
+@pytest.fixture
+def mock_setup_entry():
+    """Keep a config flow from really setting up the entry it creates."""
+    with patch(
+        "custom_components.candy_hoover.async_setup_entry", return_value=True
+    ) as mock:
+        yield mock

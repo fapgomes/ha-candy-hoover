@@ -1,4 +1,48 @@
 {
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Candy or Hoover appliance",
+        "description": "Switch the appliance on and enter its address. The encryption and the kind of appliance are detected for you.",
+        "data": {
+          "host": "Address"
+        },
+        "data_description": {
+          "host": "IP address or host name of the appliance on your network. The appliance must be switched on."
+        }
+      },
+      "key": {
+        "title": "Encryption key",
+        "description": "The appliance encrypts its answers and the key could not be worked out. Enter the 16-character key of this appliance.",
+        "data": {
+          "key": "Encryption key"
+        },
+        "data_description": {
+          "key": "Exactly 16 characters, upper and lower case as given."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "description": "Enter the new address of the same appliance.",
+        "data": {
+          "host": "Address"
+        },
+        "data_description": {
+          "host": "IP address or host name of the appliance on your network. The appliance must be switched on."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The appliance did not answer. Check that it is switched on and that the address is right.",
+      "invalid_key": "That key does not decrypt what the appliance sends. It must have exactly 16 characters.",
+      "invalid_response": "Something answered at that address, but not in the way these appliances do."
+    },
+    "abort": {
+      "already_configured": "This address is already set up.",
+      "reconfigure_successful": "The address was changed.",
+      "wrong_appliance": "The appliance at that address is of another kind. Add it as a new appliance instead."
+    }
+  },
   "entity": {
     "binary_sensor": {
       "remote_control": {
