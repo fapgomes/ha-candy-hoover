@@ -1,4 +1,4 @@
-"""Diagnostics download of the Candy Hoover integration."""
+"""Diagnostics download of the Candy and Hoover Appliances integration."""
 
 from __future__ import annotations
 

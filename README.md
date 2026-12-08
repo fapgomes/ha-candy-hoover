@@ -1,4 +1,4 @@
-# Candy and Hoover Machines for Home Assistant
+# Candy and Hoover Appliances for Home Assistant
 
 A local integration for Candy and Hoover appliances that speak the Simply-Fi /
 Wizard HTTP protocol on your own network. It reads the state of the appliance
@@ -45,7 +45,7 @@ The Marketplace is part of Home Assistant 2026.11 and newer.
    yet, go to **Settings > Marketplace**, select **Add from link** in the
    upper-right corner, enter `https://github.com/fapgomes/ha-candy-hoover` under
    **GitHub link**, and select **Add**.
-2. Install **Candy Hoover** and restart Home Assistant.
+2. Install **Candy and Hoover Appliances** and restart Home Assistant.
 
 ### Manual
 
@@ -57,7 +57,7 @@ Home Assistant.
 
 1. Switch the appliance on.
 2. Go to **Settings > Devices & services > Add integration** and choose
-   **Candy Hoover**.
+   **Candy and Hoover Appliances**.
 3. Enter the address of the appliance, for example `192.0.2.10`.
 
 The integration works out the rest: whether the appliance sends plain text,
@@ -112,10 +112,10 @@ diagnostics (see below). In the `status` section, the program number is `Pr` (or
 
 ## Diagnostics and new models
 
-Go to **Settings > Devices & services > Candy Hoover**, open the appliance, and
-choose **Download diagnostics**. The file has the settings of the entry, with
-the address and the encryption key hidden, and the last status exactly as the
-appliance sent it.
+Go to **Settings > Devices & services > Candy and Hoover Appliances**, open the
+appliance, and choose **Download diagnostics**. The file has the settings of the
+entry, with the address and the encryption key hidden, and the last status
+exactly as the appliance sent it.
 
 If your appliance is not read correctly, or shows a state as unknown, please
 [open an issue](https://github.com/fapgomes/ha-candy-hoover/issues) and attach

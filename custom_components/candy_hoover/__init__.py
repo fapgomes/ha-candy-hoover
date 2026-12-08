@@ -1,4 +1,4 @@
-"""The Candy Hoover integration."""
+"""The Candy and Hoover Appliances integration."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 {
   "domain": "candy_hoover",
-  "name": "Candy Hoover",
+  "name": "Candy and Hoover Appliances",
   "categories": ["appliances_cleaning"],
   "codeowners": ["@fapgomes"],
   "config_flow": true,

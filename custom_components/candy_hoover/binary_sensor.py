@@ -1,4 +1,4 @@
-"""Binary sensors of the Candy Hoover integration."""
+"""Binary sensors of the Candy and Hoover Appliances integration."""
 
 from __future__ import annotations
 

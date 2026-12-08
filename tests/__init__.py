@@ -1,4 +1,4 @@
-"""Tests for the Candy Hoover integration."""
+"""Tests for the Candy and Hoover Appliances integration."""
 
 from pathlib import Path
 

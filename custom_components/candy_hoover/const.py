@@ -1,4 +1,4 @@
-"""Constants for the Candy Hoover integration."""
+"""Constants for the Candy and Hoover Appliances integration."""
 
 from datetime import timedelta
 

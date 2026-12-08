@@ -1,4 +1,4 @@
-"""Config flow for the Candy Hoover integration."""
+"""Config flow for the Candy and Hoover Appliances integration."""
 
 from __future__ import annotations
 

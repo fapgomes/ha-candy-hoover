@@ -74,9 +74,14 @@ def test_manifest_declares_the_appliances_category():
     assert manifest["categories"] == ["appliances_cleaning"]
 
 
+def test_manifest_has_the_integration_name():
+    manifest = load(INTEGRATION / "manifest.json")
+    assert manifest["name"] == "Candy and Hoover Appliances"
+
+
 def test_hacs_json():
     assert load(ROOT / "hacs.json") == {
-        "name": "Candy Hoover",
+        "name": "Candy and Hoover Appliances",
         "homeassistant": "2026.9.0",
     }
 

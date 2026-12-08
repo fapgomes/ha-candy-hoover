@@ -120,7 +120,7 @@
       "message": "O comando falhou: {error}"
     },
     "device_not_found": {
-      "message": "O dispositivo escolhido não é um aparelho Candy Hoover."
+      "message": "O dispositivo escolhido não pertence à integração Candy and Hoover Appliances."
     },
     "entry_not_loaded": {
       "message": "O aparelho não está configurado neste momento. Recarregue a entrada e tente de novo."

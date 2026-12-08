@@ -1,4 +1,4 @@
-"""Base class of the Candy Hoover entities."""
+"""Base class of the Candy and Hoover Appliances entities."""
 
 from __future__ import annotations
 
