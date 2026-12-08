@@ -92,6 +92,18 @@
       "remaining_time": {
         "name": "Remaining time"
       },
+      "delayed_start": {
+        "name": "Delayed start"
+      },
+      "program": {
+        "name": "Program"
+      },
+      "spin_speed": {
+        "name": "Spin speed"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
       "oven_state": {
         "name": "State",
         "state": {

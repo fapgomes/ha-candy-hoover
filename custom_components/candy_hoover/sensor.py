@@ -12,7 +12,12 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
 )
-from homeassistant.const import UnitOfTime
+from homeassistant.const import (
+    REVOLUTIONS_PER_MINUTE,
+    EntityCategory,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -68,6 +73,38 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             device_class=SensorDeviceClass.DURATION,
             native_unit_of_measurement=UnitOfTime.MINUTES,
             value_fn=_remaining_time,
+        ),
+        CandyHooverSensorDescription(
+            key="delayed_start",
+            translation_key="delayed_start",
+            device_class=SensorDeviceClass.DURATION,
+            native_unit_of_measurement=UnitOfTime.MINUTES,
+            value_fn=lambda status: status.delay_minutes,
+        ),
+        CandyHooverSensorDescription(
+            key="program",
+            translation_key="program",
+            value_fn=lambda status: status.program,
+        ),
+        # The temperature of the chosen program, not a measurement. Without a
+        # translation key the entity takes the name of its device class.
+        CandyHooverSensorDescription(
+            key="temperature",
+            device_class=SensorDeviceClass.TEMPERATURE,
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            value_fn=lambda status: status.temperature,
+        ),
+        CandyHooverSensorDescription(
+            key="spin_speed",
+            translation_key="spin_speed",
+            native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+            value_fn=lambda status: status.spin_speed,
+        ),
+        CandyHooverSensorDescription(
+            key="error_code",
+            translation_key="error_code",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda status: status.error_code,
         ),
     ),
     ApplianceType.TUMBLE_DRYER: (_state_sensor("machine_state", MachineState),),

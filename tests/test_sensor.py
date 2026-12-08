@@ -4,6 +4,9 @@ import json
 
 import pytest
 
+from homeassistant.const import EntityCategory
+from homeassistant.helpers import entity_registry as er
+
 from custom_components.candy_hoover.api.const import ApplianceType
 
 from . import READ0, entity_id_of, load_fixture, make_entry, setup_entry, state_of
@@ -47,6 +50,7 @@ async def test_other_appliances_expose_only_the_state(
     await setup_entry(hass, entry)
     assert state_of(hass, entry, "sensor", "state").state == expected
     assert entity_id_of(hass, entry, "sensor", "phase") is None
+    assert entity_id_of(hass, entry, "sensor", "temperature") is None
 
 
 async def test_unknown_state_code_shows_unknown(hass, aioclient_mock):
@@ -64,3 +68,50 @@ async def test_remaining_time_is_kept_while_paused(hass, aioclient_mock):
     await setup_entry(hass, entry)
     assert state_of(hass, entry, "sensor", "state").state == "paused"
     assert state_of(hass, entry, "sensor", "remaining_time").state == "23"
+
+
+PROGRAM_SENSORS = ("temperature", "spin_speed", "delayed_start", "program", "error_code")
+
+
+async def test_washing_machine_program_values(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=WM)
+    entry = make_entry()
+    await setup_entry(hass, entry)
+
+    def reading(key):
+        state = state_of(hass, entry, "sensor", key)
+        return state.state, state.attributes.get("unit_of_measurement")
+
+    assert reading("temperature") == ("40", "°C")
+    assert reading("spin_speed") == ("800", "rpm")
+    assert reading("delayed_start") == ("0", "min")
+    assert reading("program") == ("11", None)
+    assert reading("error_code") == ("0", None)
+
+
+async def test_temperature_is_named_after_its_device_class(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=WM)
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    state = state_of(hass, entry, "sensor", "temperature")
+    assert state.attributes["friendly_name"] == f"{entry.title} Temperature"
+
+
+async def test_error_code_is_a_diagnostic_sensor(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=WM)
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    registry = er.async_get(hass)
+    entity_id = entity_id_of(hass, entry, "sensor", "error_code")
+    assert registry.async_get(entity_id).entity_category is EntityCategory.DIAGNOSTIC
+    for key in ("temperature", "spin_speed", "delayed_start", "program"):
+        entity_id = entity_id_of(hass, entry, "sensor", key)
+        assert registry.async_get(entity_id).entity_category is None
+
+
+async def test_values_the_appliance_does_not_send_show_unknown(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text='{"statusLavatrice": {"MachMd": "1"}}')
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    for key in PROGRAM_SENSORS:
+        assert state_of(hass, entry, "sensor", key).state == "unknown"

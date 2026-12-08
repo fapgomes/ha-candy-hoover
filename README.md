@@ -12,7 +12,7 @@ involved.
 
 | Appliance | What you get |
 | --- | --- |
-| Washing machine | State, phase and remaining time, a remote control indicator, buttons to pause, resume and stop, and an action to start a program |
+| Washing machine | State, phase, remaining time, delayed start, program, temperature, spin speed and error code, a remote control indicator, buttons to pause, resume and stop, and an action to start a program |
 | Tumble dryer | State |
 | Oven | State |
 | Dishwasher | State |
@@ -80,6 +80,11 @@ Washing machine:
 | State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished |
 | Phase | Sensor | Prewash, wash, rinse, last rinse, spin, drying, steam and others |
 | Remaining time | Sensor | Minutes; 0 when no program is running |
+| Delayed start | Sensor | Minutes of delay set on the machine |
+| Program | Sensor | Number of the selected program |
+| Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
+| Spin speed | Sensor | Spin speed of the selected program, in rpm |
+| Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Pause, Resume, Stop | Buttons | Send the command to the machine |
 
@@ -106,9 +111,9 @@ data:
 | `program_code` | no | Program code; leave it out if your machine reports none |
 | `delay` | no | Minutes to wait before starting, 0 to 1440; 0 when left out |
 
-To find the numbers of a program, select it on the machine and download the
-diagnostics (see below). In the `status` section, the program number is `Pr` (or
-`PrNm` on some machines) and the program code is `PrCode`.
+To find the numbers of a program, select it on the machine. The **Program**
+sensor shows the program number. For the program code, download the diagnostics
+(see below) and look for `PrCode` in the `status` section.
 
 ## Diagnostics and new models
 

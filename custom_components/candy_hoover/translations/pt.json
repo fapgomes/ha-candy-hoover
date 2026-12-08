@@ -92,6 +92,18 @@
       "remaining_time": {
         "name": "Tempo restante"
       },
+      "delayed_start": {
+        "name": "Início diferido"
+      },
+      "program": {
+        "name": "Programa"
+      },
+      "spin_speed": {
+        "name": "Centrifugação"
+      },
+      "error_code": {
+        "name": "Código de erro"
+      },
       "oven_state": {
         "name": "Estado",
         "state": {

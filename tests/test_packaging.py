@@ -52,6 +52,20 @@ def test_enum_sensor_states_are_translated():
                 )
 
 
+def test_sensor_names_are_translated():
+    for language in ("en", "pt"):
+        names = load(INTEGRATION / "translations" / f"{language}.json")["entity"]["sensor"]
+        icons = load(INTEGRATION / "icons.json")["entity"]["sensor"]
+        for descriptions in SENSORS.values():
+            for description in descriptions:
+                key = description.translation_key
+                if key is None:
+                    assert description.device_class is not None, description.key
+                    continue
+                assert names[key]["name"], (language, key)
+                assert icons[key]["default"].startswith("mdi:"), key
+
+
 def test_manifest_meets_hacs_requirements():
     manifest = load(INTEGRATION / "manifest.json")
     assert {
