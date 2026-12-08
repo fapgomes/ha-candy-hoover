@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-08
+
+Stopping a program and starting one after a delay are now checked on a real
+washer-dryer. Pause, resume and a start with no delay are not yet.
+
+### Added
+
+- `start_program` action: `temperature` and `spin_speed` fields, to choose the
+  washing temperature and the spin speed of the program.
+- Washing machine: diagnostic sensor with the program code, which the action
+  needs.
+
+### Changed
+
+- **Breaking:** the `start_program` action now requires `temperature` and
+  `spin_speed`, and takes `delay` in steps of 30 minutes. The machine does not
+  fall back to the usual values of the program: sent no temperature and no
+  spin speed, it washes cold and does not spin. Automations that call the
+  action have to be updated.
+- The Pause button is available only while a program is running and the Resume
+  button only while one is paused. To the machine, resume is the same command
+  as start: sent while it is idle, it starts the program selected on the dial.
+- No button is available, and the action does not run, while remote control is
+  off on the machine.
+
+### Fixed
+
+- The `start_program` action started the program selected on the dial of the
+  machine at once, ignoring the program and the delay it was given. The command
+  now goes in the form a real washer-dryer accepts.
+- The Delayed start sensor showed a value that kept counting down while no
+  delayed start was set. It now shows 0.
+- The temperature is shown in whole degrees.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
