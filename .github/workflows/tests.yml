@@ -9,11 +9,22 @@ permissions:
 
 jobs:
   pytest:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Home Assistant that hacs.json admits.
+          - name: Home Assistant 2026.9.0
+            requirement: pytest-homeassistant-custom-component==0.13.363
+          # The newest one the test package supports.
+          - name: Home Assistant 2026.10.4
+            requirement: -r requirements_test.txt
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - run: pip install -r requirements_test.txt
+      - run: pip install ${{ matrix.requirement }}
       - run: pytest -q
