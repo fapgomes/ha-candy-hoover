@@ -69,8 +69,44 @@
     }
   },
   "exceptions": {
+    "appliance_unavailable": {
+      "message": "The appliance is not answering, so it cannot be commanded right now."
+    },
     "command_failed": {
       "message": "The appliance did not accept the command: {error}"
+    },
+    "device_not_found": {
+      "message": "The chosen device is not a Candy Hoover appliance."
+    },
+    "entry_not_loaded": {
+      "message": "The appliance is not set up at the moment. Reload its entry and try again."
+    },
+    "not_supported": {
+      "message": "Only washing machines can be started from Home Assistant."
+    }
+  },
+  "services": {
+    "start_program": {
+      "name": "Start program",
+      "description": "Starts a program on a washing machine, now or after a delay. Remote control must be enabled on the machine.",
+      "fields": {
+        "device_id": {
+          "name": "Appliance",
+          "description": "The washing machine to start."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Program number, as the machine reports it while that program is selected."
+        },
+        "program_code": {
+          "name": "Program code",
+          "description": "Program code, as the machine reports it while that program is selected. Leave empty if the machine reports none."
+        },
+        "delay": {
+          "name": "Delay",
+          "description": "Minutes to wait before the program starts."
+        }
+      }
     }
   }
 }

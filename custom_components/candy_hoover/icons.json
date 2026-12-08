@@ -1,0 +1,42 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "remote_control": {
+        "default": "mdi:remote"
+      }
+    },
+    "button": {
+      "pause": {
+        "default": "mdi:pause"
+      },
+      "resume": {
+        "default": "mdi:play"
+      },
+      "stop": {
+        "default": "mdi:stop"
+      }
+    },
+    "sensor": {
+      "machine_state": {
+        "default": "mdi:state-machine"
+      },
+      "wash_phase": {
+        "default": "mdi:washing-machine"
+      },
+      "remaining_time": {
+        "default": "mdi:timer-sand"
+      },
+      "oven_state": {
+        "default": "mdi:stove"
+      },
+      "dishwasher_state": {
+        "default": "mdi:dishwasher"
+      }
+    }
+  },
+  "services": {
+    "start_program": {
+      "service": "mdi:play-circle-outline"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+start_program:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: candy_hoover
+    program:
+      required: true
+      example: 11
+      selector:
+        number:
+          min: 0
+          mode: box
+    program_code:
+      required: false
+      example: 135
+      selector:
+        number:
+          min: 0
+          mode: box
+    delay:
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+          mode: box
