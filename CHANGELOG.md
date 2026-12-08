@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-08
+
+The auto dosing command and the soil level are checked on a real washer-dryer.
+
+### Added
+
+- Washing machine: **Detergent auto dosing** and **Softener auto dosing**
+  switches, on machines with dosing tanks. It is a setting of the machine, kept
+  for every program that follows.
+- Saved programs keep the soil level the machine reports, and the **Start**
+  button sends it. Without a soil level, a machine ran a shorter wash than the
+  one its own app starts.
+- `start_program` action: optional `soil_level` field.
+- Saved programs keep the duration the machine reports, and a **Program
+  duration** sensor shows it for the chosen program.
+
+### Changed
+
+- Programs saved with an earlier version have no soil level and no duration.
+  Change them with **Configure** on the appliance to fill these in.
+
 ## [0.4.1] - 2026-12-08
 
 ### Changed
