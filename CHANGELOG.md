@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-08
+
+### Changed
+
+- The device page cut values short beside the sliders. The spin speed number
+  now has its unit in its name, **Spin speed (rpm)**, and the **Start delay**
+  counts in hours, in steps of half an hour.
+- The temperature, the spin speed and the delay are stored together with the
+  chosen program. What was set in 0.4.0 is not carried over.
+
+### Fixed
+
+- The **Program** selector read "unknown" until a program was chosen. It now
+  starts on the first saved program, with the temperature and the spin speed
+  that one was saved with.
+
 ## [0.4.0] - 2026-12-08
 
 A start with no delay is not yet checked on a real machine.
