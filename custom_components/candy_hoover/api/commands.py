@@ -3,20 +3,34 @@
 from __future__ import annotations
 
 PAUSE: dict[str, int] = {"StSt": 3}
+# On an idle machine this starts the selected program, so only send it to
+# resume a paused one.
 RESUME: dict[str, int] = {"StSt": 1}
 STOP: dict[str, int] = {"StSt": 0, "DelMd": 0}
 
+DELAY_STEP_MINUTES = 30
+SPIN_STEP_RPM = 100
+
 
 def start(
-    program: int, program_code: int | None, delay: int, *, uses_prnm: bool
+    program: int,
+    program_code: int | None,
+    *,
+    temperature: int,
+    spin_speed: int,
+    delay: int,
 ) -> dict[str, int]:
     """Return the parameters that start a program after delay minutes.
 
-    Appliances name the program and delay fields in one of two ways. The
-    caller says which, going by what the status response uses.
+    The names differ from those in the status: a machine that reports Pr and
+    DelVal ignored them in a command and started the program selected on its
+    dial at once. It takes the program as PrNm and the delay as DelVl, in half
+    hours. Temperature (°C) and spin speed (rpm) have to be sent as well:
+    left out, the machine washes cold and does not spin.
     """
-    delay_field, program_field = ("DelVl", "PrNm") if uses_prnm else ("DelVal", "Pr")
-    params = {"StSt": 1, delay_field: delay, program_field: program}
+    params = {"StSt": 1, "DelVl": delay // DELAY_STEP_MINUTES, "PrNm": program}
     if program_code is not None:
         params["PrCode"] = program_code
+    params["TmpTgt"] = temperature
+    params["SpdTgt"] = spin_speed // SPIN_STEP_RPM
     return params

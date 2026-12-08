@@ -12,14 +12,15 @@ involved.
 
 | Appliance | What you get |
 | --- | --- |
-| Washing machine | State, phase, remaining time, delayed start, program, temperature, spin speed and error code, a remote control indicator, buttons to pause, resume and stop, and an action to start a program |
+| Washing machine or washer-dryer | State, phase, remaining time, delayed start, program, temperature, spin speed, program code and error code, a remote control indicator, buttons to pause, resume and stop, and an action to start a program with its temperature and spin speed |
 | Tumble dryer | State |
 | Oven | State |
 | Dishwasher | State |
 
-Reading follows the protocol as the community documented it. **Control (the
-buttons and the action) is not yet validated on real hardware.** If you try it,
-please report what happened in an issue.
+Reading, stopping and starting a program with a delay are checked on one real
+washer-dryer. **Pause and resume are not yet checked on real hardware, and other
+models may take the start command in a different form.** If your machine does
+not do what you asked, please report it in an issue with the diagnostics.
 
 The appliance has to answer on its local HTTP interface, at
 `http://<address>/http-read.json?encrypted=1`. Appliances that do not answer
@@ -84,8 +85,8 @@ Washing machine:
 | Program | Sensor | Number of the selected program |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm |
-| Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
+| Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Pause | Button | Available while a program is running |
 | Resume | Button | Available while a program is paused |
@@ -97,8 +98,9 @@ Tumble dryer, oven and dishwasher each have a **State** sensor.
 
 ## Starting a program
 
-Remote control has to be enabled on the machine. Then, in an automation or in
-**Developer tools > Actions**:
+Remote control has to be enabled on the machine, usually by turning its dial to
+the remote control position. Then, in an automation or in **Developer tools >
+Actions**:
 
 ```yaml
 action: candy_hoover.start_program
@@ -106,6 +108,8 @@ data:
   device_id: <the washing machine>
   program: 11
   program_code: 135
+  temperature: 40
+  spin_speed: 800
   delay: 60
 ```
 
@@ -114,11 +118,17 @@ data:
 | `device_id` | yes | The washing machine |
 | `program` | yes | Program number |
 | `program_code` | no | Program code; leave it out if your machine reports none |
-| `delay` | no | Minutes to wait before starting, 0 to 1440; 0 when left out |
+| `temperature` | yes | Washing temperature in °C, 0 to 90; 0 is a cold wash |
+| `spin_speed` | yes | Spin speed in rpm, 0 to 1600 in steps of 100; 0 is no spin |
+| `delay` | no | Minutes to wait before starting, 0 to 1440 in steps of 30; 0 when left out |
 
-To find the numbers of a program, select it on the machine. The **Program**
-sensor shows the program number. For the program code, download the diagnostics
-(see below) and look for `PrCode` in the `status` section.
+The temperature and the spin speed are required because the machine does not
+fall back to the usual values of the program: sent neither, it washes cold and
+does not spin. For a drying program, send 0 for both. The machine is not asked
+whether a value suits the program, so choose values the program allows.
+
+To find the numbers of a program, select it on the machine: the **Program** and
+**Program code** sensors show them.
 
 ## Diagnostics and new models
 

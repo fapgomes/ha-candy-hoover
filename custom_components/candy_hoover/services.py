@@ -17,8 +17,12 @@ from .coordinator import CandyHooverCoordinator
 SERVICE_START_PROGRAM = "start_program"
 ATTR_PROGRAM = "program"
 ATTR_PROGRAM_CODE = "program_code"
+ATTR_TEMPERATURE = "temperature"
+ATTR_SPIN_SPEED = "spin_speed"
 ATTR_DELAY = "delay"
 
+MAX_TEMPERATURE = 90
+MAX_SPIN_SPEED = 1600
 MAX_DELAY_MINUTES = 1440
 
 START_PROGRAM_SCHEMA = probatio.Schema(
@@ -26,8 +30,20 @@ START_PROGRAM_SCHEMA = probatio.Schema(
         probatio.Required(ATTR_DEVICE_ID): cv.string,
         probatio.Required(ATTR_PROGRAM): cv.positive_int,
         probatio.Optional(ATTR_PROGRAM_CODE): cv.positive_int,
+        # Both are required: a machine that is sent neither washes cold and
+        # does not spin, which nobody means by leaving a field empty.
+        probatio.Required(ATTR_TEMPERATURE): probatio.All(
+            probatio.Coerce(int), probatio.Range(min=0, max=MAX_TEMPERATURE)
+        ),
+        probatio.Required(ATTR_SPIN_SPEED): probatio.All(
+            probatio.Coerce(int),
+            probatio.Range(min=0, max=MAX_SPIN_SPEED),
+            probatio.MultipleOf(commands.SPIN_STEP_RPM),
+        ),
         probatio.Optional(ATTR_DELAY, default=0): probatio.All(
-            probatio.Coerce(int), probatio.Range(min=0, max=MAX_DELAY_MINUTES)
+            probatio.Coerce(int),
+            probatio.Range(min=0, max=MAX_DELAY_MINUTES),
+            probatio.MultipleOf(commands.DELAY_STEP_MINUTES),
         ),
     }
 )
@@ -52,18 +68,23 @@ async def _async_start_program(call: ServiceCall) -> None:
             translation_domain=DOMAIN, translation_key="not_supported"
         )
     status = coordinator.data
-    # Without a fresh status there is no telling which field names the
-    # appliance expects, nor that it is still the one at this address.
+    # Without a fresh status there is no telling that the appliance at this
+    # address is still the washing machine, nor that it takes commands.
     if status is None or not coordinator.last_update_success:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="appliance_unavailable"
+        )
+    if status.remote_control is False:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="remote_control_off"
         )
     await coordinator.async_send_command(
         commands.start(
             call.data[ATTR_PROGRAM],
             call.data.get(ATTR_PROGRAM_CODE),
-            call.data[ATTR_DELAY],
-            uses_prnm=status.uses_prnm,
+            temperature=call.data[ATTR_TEMPERATURE],
+            spin_speed=call.data[ATTR_SPIN_SPEED],
+            delay=call.data[ATTR_DELAY],
         )
     )
 

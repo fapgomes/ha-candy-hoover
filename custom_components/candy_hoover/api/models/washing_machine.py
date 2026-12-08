@@ -51,18 +51,16 @@ class WashingMachineStatus:
     fill_percent: int | None
     remote_control: bool | None
     error_code: str | None
-    uses_prnm: bool
 
 
 def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
     """Build a status from the statusLavatrice object."""
-    uses_prnm = "PrNm" in data
     spin = opt_int(data, "SpinSp")
     seconds = opt_int(data, "RemTime")
     return WashingMachineStatus(
         machine_state=from_code(MACHINE_STATE_CODES, data, "MachMd"),
         phase=from_code(_PHASE_CODES, data, "PrPh"),
-        program=opt_int(data, "PrNm" if uses_prnm else "Pr"),
+        program=opt_int(data, "PrNm" if "PrNm" in data else "Pr"),
         program_code=opt_int(data, "PrCode"),
         temperature=opt_int(data, "Temp"),
         spin_speed=None if spin is None else spin * 100,
@@ -71,5 +69,4 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
         fill_percent=opt_int(data, "FillR"),
         remote_control=flag(data, "WiFiStatus"),
         error_code=opt_str(data, "Err"),
-        uses_prnm=uses_prnm,
     )

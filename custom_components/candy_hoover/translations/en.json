@@ -142,6 +142,9 @@
     },
     "not_supported": {
       "message": "Only washing machines can be started from Home Assistant."
+    },
+    "remote_control_off": {
+      "message": "Remote control is off on the machine. Turn its dial to the remote control position and try again."
     }
   },
   "services": {
@@ -155,15 +158,23 @@
         },
         "program": {
           "name": "Program",
-          "description": "Program number, as the machine reports it while that program is selected."
+          "description": "Program number, as the Program sensor shows it while that program is selected on the machine."
         },
         "program_code": {
           "name": "Program code",
-          "description": "Program code, as the machine reports it while that program is selected. Leave empty if the machine reports none."
+          "description": "Program code, as the Program code sensor shows it while that program is selected. Leave empty if the machine reports none."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Washing temperature in °C. 0 is a cold wash, and is also the value for a drying program."
+        },
+        "spin_speed": {
+          "name": "Spin speed",
+          "description": "Spin speed in rpm, in steps of 100. 0 is no spin, and is also the value for a drying program."
         },
         "delay": {
           "name": "Delay",
-          "description": "Minutes to wait before the program starts."
+          "description": "Minutes to wait before the program starts, in steps of 30."
         }
       }
     }

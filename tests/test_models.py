@@ -45,17 +45,15 @@ def test_parse_running_washing_machine():
         fill_percent=50,
         remote_control=True,
         error_code="0",
-        uses_prnm=False,
     )
 
 
 def test_parse_prnm_variant_with_missing_optionals():
     s = parse_status(json.loads(load_fixture("washing_machine_prnm.json")))
-    assert (s.machine_state, s.phase, s.program, s.uses_prnm) == (
+    assert (s.machine_state, s.phase, s.program) == (
         MachineState.IDLE,
         WashPhase.STOPPED,
         13,
-        True,
     )
     assert (s.program_code, s.fill_percent, s.delay_minutes, s.remote_control) == (
         None,

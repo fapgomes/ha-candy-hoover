@@ -38,51 +38,81 @@ def writes(aioclient_mock):
     return [str(c[1]) for c in aioclient_mock.mock_calls if "http-write" in str(c[1])]
 
 
+WASH = {"program": 11, "program_code": 135, "temperature": 40, "spin_speed": 800}
+
+
 async def test_start_program(hass, aioclient_mock):
     device_id = await start_machine(hass, aioclient_mock)
-    await call(hass, device_id=device_id, program=11, program_code=135, delay=60)
+    await call(hass, device_id=device_id, delay=60, **WASH)
     assert writes(aioclient_mock) == [
-        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVal=60&Pr=11&PrCode=135"
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=2&PrNm=11&PrCode=135"
+        "&TmpTgt=40&SpdTgt=8"
     ]
 
 
-async def test_start_program_on_prnm_machine_with_text_values(hass, aioclient_mock):
-    device_id = await start_machine(hass, aioclient_mock, "washing_machine_prnm.json")
-    await call(hass, device_id=device_id, program="13", program_code="77", delay="60")
-    assert writes(aioclient_mock) == [
-        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=60&PrNm=13&PrCode=77"
-    ]
-
-
-async def test_start_program_defaults(hass, aioclient_mock):
+async def test_start_program_with_text_values(hass, aioclient_mock):
     device_id = await start_machine(hass, aioclient_mock)
-    await call(hass, device_id=device_id, program=5)
+    await call(
+        hass,
+        device_id=device_id,
+        program="13",
+        program_code="71",
+        temperature="0",
+        spin_speed="0",
+        delay="30",
+    )
     assert writes(aioclient_mock) == [
-        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVal=0&Pr=5"
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=1&PrNm=13&PrCode=71"
+        "&TmpTgt=0&SpdTgt=0"
+    ]
+
+
+async def test_start_program_now_and_without_a_program_code(hass, aioclient_mock):
+    device_id = await start_machine(hass, aioclient_mock)
+    await call(hass, device_id=device_id, program=5, temperature=30, spin_speed=1000)
+    assert writes(aioclient_mock) == [
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10"
     ]
 
 
 @pytest.mark.parametrize(
-    "data",
+    "changes",
     [
         {"program": -1},
-        {"program": 11, "delay": 1441},
-        {"program": 11, "program_code": -1},
         {"program": "abc"},
-        {},
+        {"program": None},
+        {"program_code": -1},
+        {"delay": 1441},
+        {"delay": 45},
+        {"delay": -30},
+        {"temperature": 91},
+        {"temperature": -1},
+        {"temperature": None},
+        {"spin_speed": 850},
+        {"spin_speed": 1700},
+        {"spin_speed": None},
     ],
 )
-async def test_start_program_rejects_bad_input(hass, aioclient_mock, data):
+async def test_start_program_rejects_bad_input(hass, aioclient_mock, changes):
     device_id = await start_machine(hass, aioclient_mock)
+    data = {key: value for key, value in (WASH | changes).items() if value is not None}
     with pytest.raises(probatio.Invalid):
         await call(hass, device_id=device_id, **data)
+    assert writes(aioclient_mock) == []
+
+
+async def test_start_program_with_remote_control_off(hass, aioclient_mock):
+    device_id = await start_machine(hass, aioclient_mock, "washing_machine_prnm.json")
+    with pytest.raises(HomeAssistantError) as raised:
+        await call(hass, device_id=device_id, **WASH)
+    assert raised.value.translation_key == "remote_control_off"
     assert writes(aioclient_mock) == []
 
 
 async def test_start_program_unknown_device(hass, aioclient_mock):
     await start_machine(hass, aioclient_mock)
     with pytest.raises(ServiceValidationError) as raised:
-        await call(hass, device_id="nope", program=11)
+        await call(hass, device_id="nope", **WASH)
     assert raised.value.translation_key == "device_not_found"
 
 
@@ -93,7 +123,7 @@ async def test_start_program_on_an_unloaded_entry(hass, aioclient_mock):
     device_id = device_id_of(hass, entry)
     assert await hass.config_entries.async_unload(entry.entry_id)
     with pytest.raises(ServiceValidationError) as raised:
-        await call(hass, device_id=device_id, program=11)
+        await call(hass, device_id=device_id, **WASH)
     assert raised.value.translation_key == "entry_not_loaded"
     assert writes(aioclient_mock) == []
 
@@ -103,7 +133,7 @@ async def test_start_program_on_a_dishwasher(hass, aioclient_mock):
         hass, aioclient_mock, "dishwasher.json", ApplianceType.DISHWASHER
     )
     with pytest.raises(ServiceValidationError) as raised:
-        await call(hass, device_id=device_id, program=1)
+        await call(hass, device_id=device_id, **WASH)
     assert raised.value.translation_key == "not_supported"
     assert writes(aioclient_mock) == []
 
@@ -113,7 +143,7 @@ async def test_start_program_while_offline(hass, aioclient_mock):
     entry = make_entry()
     await setup_entry(hass, entry)
     with pytest.raises(HomeAssistantError) as raised:
-        await call(hass, device_id=device_id_of(hass, entry), program=11)
+        await call(hass, device_id=device_id_of(hass, entry), **WASH)
     assert raised.value.translation_key == "appliance_unavailable"
     assert writes(aioclient_mock) == []
 
@@ -127,6 +157,6 @@ async def test_start_program_after_the_appliance_stopped_answering(hass, aioclie
     aioclient_mock.get(WRITE, text="")
     await entry.runtime_data.async_refresh()
     with pytest.raises(HomeAssistantError) as raised:
-        await call(hass, device_id=device_id_of(hass, entry), program=11)
+        await call(hass, device_id=device_id_of(hass, entry), **WASH)
     assert raised.value.translation_key == "appliance_unavailable"
     assert writes(aioclient_mock) == []

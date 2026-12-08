@@ -19,6 +19,25 @@ start_program:
         number:
           min: 0
           mode: box
+    temperature:
+      required: true
+      example: 40
+      selector:
+        number:
+          min: 0
+          max: 90
+          unit_of_measurement: "°C"
+          mode: box
+    spin_speed:
+      required: true
+      example: 800
+      selector:
+        number:
+          min: 0
+          max: 1600
+          step: 100
+          unit_of_measurement: rpm
+          mode: box
     delay:
       required: false
       default: 0
@@ -26,5 +45,6 @@ start_program:
         number:
           min: 0
           max: 1440
+          step: 30
           unit_of_measurement: min
           mode: box

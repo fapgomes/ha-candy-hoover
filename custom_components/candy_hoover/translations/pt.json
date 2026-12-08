@@ -142,6 +142,9 @@
     },
     "not_supported": {
       "message": "Só as máquinas de lavar roupa podem ser iniciadas a partir do Home Assistant."
+    },
+    "remote_control_off": {
+      "message": "O controlo remoto está desligado na máquina. Rode o seletor para a posição de controlo remoto e tente de novo."
     }
   },
   "services": {
@@ -155,15 +158,23 @@
         },
         "program": {
           "name": "Programa",
-          "description": "Número do programa, tal como a máquina o indica quando esse programa está selecionado."
+          "description": "Número do programa, tal como o sensor Programa o mostra enquanto esse programa está selecionado na máquina."
         },
         "program_code": {
           "name": "Código do programa",
-          "description": "Código do programa, tal como a máquina o indica quando esse programa está selecionado. Deixe vazio se a máquina não indicar nenhum."
+          "description": "Código do programa, tal como o sensor Código do programa o mostra enquanto esse programa está selecionado. Deixe vazio se a máquina não reportar nenhum."
+        },
+        "temperature": {
+          "name": "Temperatura",
+          "description": "Temperatura de lavagem em °C. 0 é lavagem a frio, e é também o valor para um programa de secagem."
+        },
+        "spin_speed": {
+          "name": "Centrifugação",
+          "description": "Velocidade de centrifugação em rpm, em passos de 100. 0 é sem centrifugação, e é também o valor para um programa de secagem."
         },
         "delay": {
           "name": "Atraso",
-          "description": "Minutos a esperar antes de o programa começar."
+          "description": "Minutos de espera antes de o programa arrancar, em passos de 30."
         }
       }
     }
