@@ -69,6 +69,11 @@ def test_manifest_meets_hacs_requirements():
     )
 
 
+def test_manifest_declares_the_appliances_category():
+    manifest = load(INTEGRATION / "manifest.json")
+    assert manifest["categories"] == ["appliances_cleaning"]
+
+
 def test_hacs_json():
     assert load(ROOT / "hacs.json") == {
         "name": "Candy Hoover",

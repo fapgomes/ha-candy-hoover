@@ -1,6 +1,7 @@
 {
   "domain": "candy_hoover",
   "name": "Candy Hoover",
+  "categories": ["appliances_cleaning"],
   "codeowners": ["@fapgomes"],
   "config_flow": true,
   "documentation": "https://github.com/fapgomes/ha-candy-hoover",
