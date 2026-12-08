@@ -131,7 +131,7 @@
     },
     "number": {
       "spin_speed": {
-        "name": "Spin speed"
+        "name": "Spin speed (rpm)"
       },
       "start_delay": {
         "name": "Start delay"

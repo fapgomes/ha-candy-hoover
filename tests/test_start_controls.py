@@ -87,14 +87,53 @@ def writes(aioclient_mock):
     ]
 
 
-async def test_select_lists_the_saved_programs_and_starts_with_none(
+async def test_select_lists_the_saved_programs_and_starts_on_the_first(
     hass, aioclient_mock
 ):
     entry = await set_up(hass, aioclient_mock)
     state = state_of(hass, entry, "select", "program")
-    assert state.state == "unknown"
     assert state.attributes["options"] == ["All in one 59'", "Low dry heat", "Rapid 30'"]
-    assert settings(hass, entry) == (0, 0, 0)
+    # A selector that says "unknown" looks broken, so one is always chosen,
+    # with the temperature and the spin speed it was saved with.
+    assert state.state == "All in one 59'"
+    assert settings(hass, entry) == (40, 800, 0)
+
+
+async def test_nothing_is_chosen_while_no_program_is_saved(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock, programs=())
+    state = state_of(hass, entry, "select", "program")
+    assert (state.state, state.attributes["options"]) == ("unknown", [])
+    assert state_of(hass, entry, "button", "start").state == "unavailable"
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == []
+
+
+async def test_the_first_program_saved_is_chosen_with_its_values(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock, programs=())
+    await set_number(hass, entry, "start_delay", 1)
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    form = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "add_program"}
+    )
+    await hass.config_entries.options.async_configure(form["flow_id"], ALL_IN_ONE)
+    await hass.async_block_till_done()
+    assert state_of(hass, entry, "select", "program").state == "All in one 59'"
+    assert settings(hass, entry) == (40, 800, 1)
+
+
+async def test_sliders_show_values_short_enough_not_to_be_cut(hass, aioclient_mock):
+    # The device page cuts what does not fit beside a slider: "500 rpm" lost
+    # its last letter. So the spin speed has its unit in the name instead, and
+    # the delay counts in hours: "1.5 h" rather than "1h 30m".
+    entry = await set_up(hass, aioclient_mock)
+    for key in ("temperature", "spin_speed", "start_delay"):
+        assert state_of(hass, entry, "number", key).attributes["mode"] == "slider"
+    spin = state_of(hass, entry, "number", "spin_speed").attributes
+    assert "unit_of_measurement" not in spin
+    assert spin["friendly_name"] == "Washing machine Spin speed (rpm)"
+    delay = state_of(hass, entry, "number", "start_delay").attributes
+    assert "device_class" not in delay
+    assert (delay["unit_of_measurement"], delay["step"], delay["max"]) == ("h", 0.5, 24)
 
 
 async def test_choosing_a_program_sets_its_temperature_and_spin_speed(
@@ -113,13 +152,13 @@ async def test_settings_can_be_changed_until_another_program_is_chosen(
     await choose(hass, entry, "All in one 59'")
     await set_number(hass, entry, "temperature", 30)
     await set_number(hass, entry, "spin_speed", 1000)
-    await set_number(hass, entry, "start_delay", 90)
-    assert settings(hass, entry) == (30, 1000, 90)
+    await set_number(hass, entry, "start_delay", 1.5)
+    assert settings(hass, entry) == (30, 1000, 1.5)
     await choose(hass, entry, "Rapid 30'")
     # The delay is not a property of the program, so it stays.
-    assert settings(hass, entry) == (30, 1000, 90)
+    assert settings(hass, entry) == (30, 1000, 1.5)
     await choose(hass, entry, "Low dry heat")
-    assert settings(hass, entry) == (0, 0, 90)
+    assert settings(hass, entry) == (0, 0, 1.5)
 
 
 async def test_spin_speed_and_delay_keep_to_the_steps_the_machine_takes(
@@ -127,8 +166,8 @@ async def test_spin_speed_and_delay_keep_to_the_steps_the_machine_takes(
 ):
     entry = await set_up(hass, aioclient_mock)
     await set_number(hass, entry, "spin_speed", 1040)
-    await set_number(hass, entry, "start_delay", 100)
-    assert settings(hass, entry) == (0, 1000, 90)
+    await set_number(hass, entry, "start_delay", 1.7)
+    assert settings(hass, entry) == (40, 1000, 1.5)
 
 
 async def test_start_sends_the_chosen_program_with_the_settings(hass, aioclient_mock):
@@ -136,7 +175,7 @@ async def test_start_sends_the_chosen_program_with_the_settings(hass, aioclient_
     await choose(hass, entry, "All in one 59'")
     await set_number(hass, entry, "temperature", 30)
     await set_number(hass, entry, "spin_speed", 1000)
-    await set_number(hass, entry, "start_delay", 60)
+    await set_number(hass, entry, "start_delay", 1)
     await press_start(hass, entry)
     assert writes(aioclient_mock) == [
         "StSt=1&DelVl=2&PrNm=11&PrCode=135&TmpTgt=30&SpdTgt=10"
@@ -161,15 +200,6 @@ async def test_start_right_away_with_the_values_of_the_program(
     assert writes(aioclient_mock) == [query]
 
 
-async def test_start_needs_a_program(hass, aioclient_mock):
-    entry = await set_up(hass, aioclient_mock)
-    assert state_of(hass, entry, "button", "start").state == "unavailable"
-    await press_start(hass, entry)
-    assert writes(aioclient_mock) == []
-    await choose(hass, entry, "Rapid 30'")
-    assert state_of(hass, entry, "button", "start").state != "unavailable"
-
-
 @pytest.mark.parametrize(
     "changes",
     [
@@ -190,50 +220,36 @@ async def test_start_is_unavailable_unless_the_machine_is_idle_and_listening(
     assert writes(aioclient_mock) == []
 
 
-def remembered(select="Low dry heat"):
-    def stored(value, low, high, step, unit):
-        return {
-            "native_value": value,
-            "native_min_value": low,
-            "native_max_value": high,
-            "native_step": step,
-            "native_unit_of_measurement": unit,
-        }
-
+def remembered(program):
+    """What the selector stored before a restart, settings included."""
     return [
-        (State("select.washing_machine_program", select), {}),
         (
-            State("number.washing_machine_temperature", "30"),
-            stored(30, 0, 90, 5, "°C"),
-        ),
-        (
-            State("number.washing_machine_spin_speed", "600"),
-            stored(600, 0, 1600, 100, "rpm"),
-        ),
-        (
-            State("number.washing_machine_start_delay", "120"),
-            stored(120, 0, 1440, 30, "min"),
-        ),
+            State("select.washing_machine_program", program),
+            {"temperature": 30, "spin_speed": 600, "delay": 120},
+        )
     ]
 
 
 async def test_choices_survive_a_restart(hass, aioclient_mock):
-    mock_restore_cache_with_extra_data(hass, remembered())
+    mock_restore_cache_with_extra_data(hass, remembered("Low dry heat"))
     entry = await set_up(hass, aioclient_mock)
     assert state_of(hass, entry, "select", "program").state == "Low dry heat"
     # What was set by hand, not the values the program was saved with.
-    assert settings(hass, entry) == (30, 600, 120)
+    assert settings(hass, entry) == (30, 600, 2)
     await press_start(hass, entry)
     assert writes(aioclient_mock) == [
         "StSt=1&DelVl=4&PrNm=13&PrCode=71&TmpTgt=30&SpdTgt=6"
     ]
 
 
-async def test_a_program_that_was_removed_is_no_longer_chosen(hass, aioclient_mock):
+async def test_a_removed_program_gives_way_to_the_first_with_its_own_values(
+    hass, aioclient_mock
+):
     mock_restore_cache_with_extra_data(hass, remembered("Wool"))
     entry = await set_up(hass, aioclient_mock)
-    assert state_of(hass, entry, "select", "program").state == "unknown"
-    assert state_of(hass, entry, "button", "start").state == "unavailable"
+    assert state_of(hass, entry, "select", "program").state == "All in one 59'"
+    # The temperature and the spin speed belonged to the program that is gone.
+    assert settings(hass, entry) == (40, 800, 2)
 
 
 async def test_choices_can_be_made_while_the_machine_is_off(hass, aioclient_mock):

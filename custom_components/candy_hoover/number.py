@@ -6,10 +6,11 @@ from dataclasses import dataclass
 
 from homeassistant.components.number import (
     NumberDeviceClass,
+    NumberEntity,
     NumberEntityDescription,
-    RestoreNumber,
+    NumberMode,
 )
-from homeassistant.const import REVOLUTIONS_PER_MINUTE, UnitOfTemperature, UnitOfTime
+from homeassistant.const import UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -22,9 +23,17 @@ from .entity import CandyHooverStartSettingEntity
 
 @dataclass(frozen=True, kw_only=True)
 class CandyHooverNumberDescription(NumberEntityDescription):
-    """A number, and the start setting it holds."""
+    """A slider, and the start setting it holds.
+
+    The device page cuts what does not fit beside a slider, about six
+    characters: "500 rpm" lost its last letter. So the spin speed has its unit
+    in its name instead, and the delay counts in hours, as "1.5 h".
+    """
 
     setting: str
+    # How many units of the setting one unit of the slider stands for.
+    scale: int = 1
+    mode: NumberMode = NumberMode.SLIDER
 
 
 NUMBERS: tuple[CandyHooverNumberDescription, ...] = (
@@ -42,7 +51,6 @@ NUMBERS: tuple[CandyHooverNumberDescription, ...] = (
         key="spin_speed",
         translation_key="spin_speed",
         setting="spin_speed",
-        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_min_value=0,
         native_max_value=MAX_SPIN_SPEED,
         native_step=SPIN_STEP_RPM,
@@ -51,11 +59,11 @@ NUMBERS: tuple[CandyHooverNumberDescription, ...] = (
         key="start_delay",
         translation_key="start_delay",
         setting="delay",
-        device_class=NumberDeviceClass.DURATION,
-        native_unit_of_measurement=UnitOfTime.MINUTES,
+        scale=60,
+        native_unit_of_measurement=UnitOfTime.HOURS,
         native_min_value=0,
-        native_max_value=MAX_DELAY_MINUTES,
-        native_step=DELAY_STEP_MINUTES,
+        native_max_value=MAX_DELAY_MINUTES / 60,
+        native_step=DELAY_STEP_MINUTES / 60,
     ),
 )
 
@@ -73,29 +81,25 @@ async def async_setup_entry(
         )
 
 
-class CandyHooverStartNumber(CandyHooverStartSettingEntity, RestoreNumber):
-    """Holds the temperature, the spin speed or the delay of the next start."""
+class CandyHooverStartNumber(CandyHooverStartSettingEntity, NumberEntity):
+    """Holds the temperature, the spin speed or the delay of the next start.
+
+    The program selector stores the value across restarts, with its own.
+    """
 
     entity_description: CandyHooverNumberDescription
 
     @property
-    def native_value(self) -> int:
+    def native_value(self) -> float:
         """Return the value the Start button will send."""
-        return getattr(self.coordinator.start_settings, self.entity_description.setting)
+        description = self.entity_description
+        value = getattr(self.coordinator.start_settings, description.setting)
+        return value / description.scale
 
     async def async_set_native_value(self, value: float) -> None:
         """Keep the value, on the nearest step the machine takes."""
-        self._set(value)
-
-    async def async_added_to_hass(self) -> None:
-        """Take back the value set before a restart."""
-        await super().async_added_to_hass()
-        last = await self.async_get_last_number_data()
-        if last is not None and last.native_value is not None:
-            self._set(last.native_value)
-
-    def _set(self, value: float) -> None:
-        step = int(self.entity_description.native_step or 1)
+        description = self.entity_description
+        step = description.native_step or 1
         self.coordinator.start_settings.set(
-            self.entity_description.setting, round(value / step) * step
+            description.setting, round(round(value / step) * step * description.scale)
         )

@@ -90,8 +90,8 @@ Washing machine:
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Program | Select | The saved program to start; see [Programs](#programs) |
 | Temperature | Number | Temperature the chosen program is started with, in °C |
-| Spin speed | Number | Spin speed the chosen program is started with, in rpm |
-| Start delay | Number | Minutes to wait before the program starts, in steps of 30 |
+| Spin speed (rpm) | Number | Spin speed the chosen program is started with |
+| Start delay | Number | Hours to wait before the program starts, in steps of half an hour |
 | Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen |
 | Pause | Button | Available while a program is running |
 | Resume | Button | Available while a program is paused |
@@ -117,11 +117,11 @@ are saved once, each under a name of your choice:
 Repeat for each program. The same menu changes and removes saved programs.
 
 To start one, enable remote control on the machine, choose the program in the
-**Program** selector of the device page and press **Start**. Choosing a program
-fills in the temperature and the spin speed it was saved with; change them, and
-the start delay, before pressing **Start** if you want something else. These
-choices are kept in Home Assistant, and the machine only learns of them when it
-is started.
+**Program** selector of the device page and press **Start**. The selector
+starts on the first saved program. Choosing a program fills in the temperature
+and the spin speed it was saved with; change them, and the start delay, before
+pressing **Start** if you want something else. These choices are kept in Home
+Assistant, and the machine only learns of them when it is started.
 
 ## Starting a program from an automation
 

@@ -131,7 +131,7 @@
     },
     "number": {
       "spin_speed": {
-        "name": "Centrifugação"
+        "name": "Centrifugação (rpm)"
       },
       "start_delay": {
         "name": "Atraso do início"
