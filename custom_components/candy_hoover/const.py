@@ -10,6 +10,12 @@ CONF_ENCRYPTION = "encryption"
 CONF_KEY = "key"
 CONF_APPLIANCE_TYPE = "appliance_type"
 
+CONF_PROGRAMS = "programs"
+
+MAX_TEMPERATURE = 90
+MAX_SPIN_SPEED = 1600
+MAX_DELAY_MINUTES = 1440
+
 UPDATE_INTERVAL = timedelta(seconds=60)
 MANUFACTURER = "Candy / Hoover"
 

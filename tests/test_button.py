@@ -1,7 +1,5 @@
 """Tests for the buttons that command a washing machine."""
 
-import json
-
 from homeassistant.exceptions import HomeAssistantError
 import pytest
 
@@ -15,16 +13,10 @@ from . import (
     make_entry,
     setup_entry,
     state_of,
+    washing_machine as machine,
 )
 
 WM = load_fixture("washing_machine.json")
-
-
-def machine(**changes: str) -> str:
-    """Return the sample status with some fields changed."""
-    doc = json.loads(WM)
-    doc["statusLavatrice"].update(changes)
-    return json.dumps(doc)
 
 
 async def press(hass, entry, key):

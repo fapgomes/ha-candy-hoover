@@ -28,3 +28,25 @@ class CandyHooverEntity(CoordinatorEntity[CandyHooverCoordinator]):
             name=entry.title,
             manufacturer=MANUFACTURER,
         )
+
+
+class CandyHooverStartSettingEntity(CandyHooverEntity):
+    """An entity that holds one of the choices the Start button sends.
+
+    The choice is kept in Home Assistant, so it can be made whether or not the
+    appliance is answering.
+    """
+
+    @property
+    def available(self) -> bool:
+        """Return True: nothing has to be asked of the appliance."""
+        return True
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the choices, which other entities change as well."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self.coordinator.start_settings.async_add_listener(
+                self.async_write_ha_state
+            )
+        )

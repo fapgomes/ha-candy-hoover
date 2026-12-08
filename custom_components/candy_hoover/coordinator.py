@@ -16,6 +16,7 @@ from .api.const import ApplianceType
 from .api.errors import CandyHooverError
 from .api.models import ApplianceStatus, detect_appliance_type, parse_status
 from .const import CONF_APPLIANCE_TYPE, DOMAIN, UPDATE_INTERVAL
+from .programs import StartSettings, saved_programs
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ class CandyHooverCoordinator(DataUpdateCoordinator[ApplianceStatus]):
         self.client = client
         self.appliance_type = ApplianceType(entry.data[CONF_APPLIANCE_TYPE])
         self.raw: dict[str, Any] | None = None
+        self.start_settings = StartSettings(saved_programs(entry))
 
     async def _async_update_data(self) -> ApplianceStatus:
         try:

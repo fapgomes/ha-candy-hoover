@@ -43,6 +43,72 @@
       "wrong_appliance": "O aparelho nesse endereço é de outro tipo. Adicione-o como um aparelho novo."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Programas",
+        "description": "A máquina não fornece a lista dos seus programas. Guarde aqui, com os nomes que quiser, os que pretende iniciar a partir do Home Assistant.",
+        "menu_options": {
+          "add_program": "Adicionar um programa",
+          "edit_program": "Alterar um programa",
+          "remove_program": "Remover programas"
+        }
+      },
+      "add_program": {
+        "title": "Adicionar um programa",
+        "description": "Os números abaixo acabaram de ser lidos da máquina: são os do programa que está selecionado nela neste momento. Para guardar outro programa, feche este formulário, selecione esse programa na máquina e volte a abri-lo. Se os campos estiverem vazios, a máquina não respondeu.",
+        "data": {
+          "name": "Nome",
+          "program": "Número do programa",
+          "program_code": "Código do programa",
+          "temperature": "Temperatura",
+          "spin_speed": "Centrifugação"
+        },
+        "data_description": {
+          "name": "O nome que aparece no seletor de programas.",
+          "program": "Tal como o sensor Programa o mostra enquanto este programa está selecionado na máquina.",
+          "program_code": "Tal como o sensor Código do programa o mostra. Deixe vazio se a máquina não reportar nenhum.",
+          "temperature": "A temperatura com que o programa fica quando o escolhe, em °C. 0 é lavagem a frio, e é o valor para um programa de secagem.",
+          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem."
+        }
+      },
+      "edit_program": {
+        "title": "Alterar um programa",
+        "data": {
+          "selected": "Programa"
+        }
+      },
+      "edit_program_details": {
+        "title": "Alterar um programa",
+        "description": "Estes são os valores guardados, não os do programa selecionado na máquina.",
+        "data": {
+          "name": "Nome",
+          "program": "Número do programa",
+          "program_code": "Código do programa",
+          "temperature": "Temperatura",
+          "spin_speed": "Centrifugação"
+        },
+        "data_description": {
+          "name": "O nome que aparece no seletor de programas.",
+          "program": "Tal como o sensor Programa o mostra enquanto este programa está selecionado na máquina.",
+          "program_code": "Tal como o sensor Código do programa o mostra. Deixe vazio se a máquina não reportar nenhum.",
+          "temperature": "A temperatura com que o programa fica quando o escolhe, em °C. 0 é lavagem a frio, e é o valor para um programa de secagem.",
+          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem."
+        }
+      },
+      "remove_program": {
+        "title": "Remover programas",
+        "data": {
+          "programs": "Programas a remover"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Já existe outro programa com esse nome.",
+      "name_required": "Dê um nome ao programa.",
+      "spin_speed_step": "A centrifugação vai em passos de 100 rpm."
+    }
+  },
   "entity": {
     "binary_sensor": {
       "remote_control": {
@@ -58,6 +124,22 @@
       },
       "stop": {
         "name": "Parar"
+      },
+      "start": {
+        "name": "Iniciar"
+      }
+    },
+    "number": {
+      "spin_speed": {
+        "name": "Centrifugação"
+      },
+      "start_delay": {
+        "name": "Atraso do início"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Programa"
       }
     },
     "sensor": {

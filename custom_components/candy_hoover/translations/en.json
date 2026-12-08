@@ -43,6 +43,72 @@
       "wrong_appliance": "The appliance at that address is of another kind. Add it as a new appliance instead."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Programs",
+        "description": "The machine does not list its programs. Save here, under names of your choice, the ones you want to start from Home Assistant.",
+        "menu_options": {
+          "add_program": "Add a program",
+          "edit_program": "Change a program",
+          "remove_program": "Remove programs"
+        }
+      },
+      "add_program": {
+        "title": "Add a program",
+        "description": "The numbers below were just read from the machine: they are those of the program selected on it right now. To save another program, close this form, select that program on the machine and open the form again. If the fields are empty, the machine did not answer.",
+        "data": {
+          "name": "Name",
+          "program": "Program number",
+          "program_code": "Program code",
+          "temperature": "Temperature",
+          "spin_speed": "Spin speed"
+        },
+        "data_description": {
+          "name": "The name shown in the program selector.",
+          "program": "As the Program sensor shows it while this program is selected on the machine.",
+          "program_code": "As the Program code sensor shows it. Leave empty if the machine reports none.",
+          "temperature": "The temperature the program gets when you choose it, in °C. 0 is a cold wash, and the value for a drying program.",
+          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program."
+        }
+      },
+      "edit_program": {
+        "title": "Change a program",
+        "data": {
+          "selected": "Program"
+        }
+      },
+      "edit_program_details": {
+        "title": "Change a program",
+        "description": "These are the saved values, not those of the program selected on the machine.",
+        "data": {
+          "name": "Name",
+          "program": "Program number",
+          "program_code": "Program code",
+          "temperature": "Temperature",
+          "spin_speed": "Spin speed"
+        },
+        "data_description": {
+          "name": "The name shown in the program selector.",
+          "program": "As the Program sensor shows it while this program is selected on the machine.",
+          "program_code": "As the Program code sensor shows it. Leave empty if the machine reports none.",
+          "temperature": "The temperature the program gets when you choose it, in °C. 0 is a cold wash, and the value for a drying program.",
+          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program."
+        }
+      },
+      "remove_program": {
+        "title": "Remove programs",
+        "data": {
+          "programs": "Programs to remove"
+        }
+      }
+    },
+    "error": {
+      "name_exists": "Another program already has that name.",
+      "name_required": "Give the program a name.",
+      "spin_speed_step": "The spin speed goes in steps of 100 rpm."
+    }
+  },
   "entity": {
     "binary_sensor": {
       "remote_control": {
@@ -58,6 +124,22 @@
       },
       "stop": {
         "name": "Stop"
+      },
+      "start": {
+        "name": "Start"
+      }
+    },
+    "number": {
+      "spin_speed": {
+        "name": "Spin speed"
+      },
+      "start_delay": {
+        "name": "Start delay"
+      }
+    },
+    "select": {
+      "program": {
+        "name": "Program"
       }
     },
     "sensor": {

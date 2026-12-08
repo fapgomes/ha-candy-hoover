@@ -1,6 +1,8 @@
 """Tests for the Candy and Hoover Appliances integration."""
 
+import json
 from pathlib import Path
+from typing import Any
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, State
@@ -26,6 +28,21 @@ HEX_VECTOR = (
     "2650724e6d3d3133265072436f64653d3737"
 )
 
+# Programs as a person saves them for a washing machine.
+ALL_IN_ONE = {
+    "name": "All in one 59'",
+    "program": 11,
+    "program_code": 135,
+    "temperature": 40,
+    "spin_speed": 800,
+}
+DRYING = {
+    "name": "Low dry heat",
+    "program": 13,
+    "program_code": 71,
+    "temperature": 0,
+    "spin_speed": 0,
+}
 _FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -34,10 +51,18 @@ def load_fixture(name: str) -> str:
     return (_FIXTURES / name).read_text(encoding="utf-8")
 
 
+def washing_machine(**changes: str) -> str:
+    """Return the sample washing machine status with some fields changed."""
+    doc = json.loads(load_fixture("washing_machine.json"))
+    doc["statusLavatrice"].update(changes)
+    return json.dumps(doc)
+
+
 def make_entry(
     appliance_type: ApplianceType = ApplianceType.WASHING_MACHINE,
     encryption: Encryption = Encryption.PLAIN,
     key: str | None = None,
+    options: dict[str, Any] | None = None,
 ) -> MockConfigEntry:
     """Return a config entry for an appliance at HOST."""
     return MockConfigEntry(
@@ -49,6 +74,7 @@ def make_entry(
             CONF_KEY: key,
             CONF_APPLIANCE_TYPE: appliance_type,
         },
+        options=options or {},
     )
 
 

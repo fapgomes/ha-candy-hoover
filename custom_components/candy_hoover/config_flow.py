@@ -2,14 +2,37 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import (
+    CONF_HOST,
+    CONF_NAME,
+    REVOLUTIONS_PER_MINUTE,
+    UnitOfTemperature,
+)
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
 import probatio
 
 from .api.client import CandyHooverClient, detect
+from .api.commands import SPIN_STEP_RPM
 from .api.const import ApplianceType, Encryption
 from .api.crypto import KEY_LENGTH
 from .api.errors import (
@@ -23,13 +46,45 @@ from .const import (
     CONF_APPLIANCE_TYPE,
     CONF_ENCRYPTION,
     CONF_KEY,
+    CONF_PROGRAMS,
     DOMAIN,
+    MAX_SPIN_SPEED,
+    MAX_TEMPERATURE,
 )
+from .programs import Program, saved_programs
 
 _SCHEMES = ("http://", "https://")
 
 HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
 KEY_SCHEMA = probatio.Schema({probatio.Required(CONF_KEY): str})
+
+CONF_SELECTED = "selected"
+
+
+def _whole_number(**limits: Any) -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(min=0, mode=NumberSelectorMode.BOX, **limits)
+    )
+
+
+# The keys are the fields of Program.
+PROGRAM_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_NAME): TextSelector(),
+        probatio.Required("program"): _whole_number(step=1),
+        probatio.Optional("program_code"): _whole_number(step=1),
+        probatio.Required("temperature"): _whole_number(
+            max=MAX_TEMPERATURE,
+            step=1,
+            unit_of_measurement=UnitOfTemperature.CELSIUS,
+        ),
+        probatio.Required("spin_speed"): _whole_number(
+            max=MAX_SPIN_SPEED,
+            step=SPIN_STEP_RPM,
+            unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        ),
+    }
+)
 
 
 def normalize_host(value: str) -> str:
@@ -50,6 +105,18 @@ class CandyHooverConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start with no appliance chosen."""
         self._host = ""
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> CandyHooverOptionsFlow:
+        """Return the flow that keeps the programs of a washing machine."""
+        return CandyHooverOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
+        """Only washing machines can be started, so only they have programs."""
+        return config_entry.data[CONF_APPLIANCE_TYPE] == ApplianceType.WASHING_MACHINE
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -158,3 +225,170 @@ class CandyHooverConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_APPLIANCE_TYPE: appliance_type.value,
             },
         )
+
+
+class CandyHooverOptionsFlow(OptionsFlowWithReload):
+    """Keeps the programs a person saved for a washing machine.
+
+    Every change is saved on its own and reloads the entry, so that the program
+    selector shows it.
+    """
+
+    def __init__(self) -> None:
+        """Start with no program picked for editing."""
+        self._editing: Program | None = None
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer what can be done with the programs there are."""
+        menu = ["add_program"]
+        if saved_programs(self.config_entry):
+            menu += ["edit_program", "remove_program"]
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_add_program(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Save the program selected on the machine under a name."""
+        programs = saved_programs(self.config_entry)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            program, errors = _validated(user_input, programs)
+            if program is not None:
+                return self._save([*programs, program])
+        return self.async_show_form(
+            step_id="add_program",
+            data_schema=self.add_suggested_values_to_schema(
+                PROGRAM_SCHEMA, user_input or await self._selected_on_the_machine()
+            ),
+            errors=errors,
+        )
+
+    async def async_step_edit_program(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which program to change."""
+        programs = {program.name: program for program in saved_programs(self.config_entry)}
+        if user_input is not None:
+            self._editing = programs[user_input[CONF_SELECTED]]
+            return await self.async_step_edit_program_details()
+        return self.async_show_form(
+            step_id="edit_program",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_SELECTED): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(programs), mode=SelectSelectorMode.DROPDOWN
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_edit_program_details(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the program that was picked."""
+        editing = self._editing
+        assert editing is not None
+        programs = saved_programs(self.config_entry)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            others = [program for program in programs if program != editing]
+            changed, errors = _validated(user_input, others)
+            if changed is not None:
+                return self._save(
+                    [changed if program == editing else program for program in programs]
+                )
+        return self.async_show_form(
+            step_id="edit_program_details",
+            data_schema=self.add_suggested_values_to_schema(
+                PROGRAM_SCHEMA, user_input or asdict(editing)
+            ),
+            errors=errors,
+        )
+
+    async def async_step_remove_program(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which programs to remove."""
+        programs = saved_programs(self.config_entry)
+        if user_input is not None:
+            removed = set(user_input[CONF_PROGRAMS])
+            return self._save([p for p in programs if p.name not in removed])
+        return self.async_show_form(
+            step_id="remove_program",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_PROGRAMS): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[program.name for program in programs],
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def _selected_on_the_machine(self) -> dict[str, int]:
+        """Return the program the machine has selected at this moment.
+
+        It is read again rather than taken from the last poll, which may be
+        from before the person turned the dial. Nothing is returned while the
+        machine does not answer.
+        """
+        entry = self.config_entry
+        if entry.state is not ConfigEntryState.LOADED:
+            return {}
+        coordinator = entry.runtime_data
+        await coordinator.async_refresh()
+        status = coordinator.data
+        if not coordinator.last_update_success or status is None:
+            return {}
+        reported = {
+            "program": status.program,
+            "program_code": status.program_code,
+            "temperature": status.temperature,
+            "spin_speed": status.spin_speed,
+        }
+        return {key: value for key, value in reported.items() if value is not None}
+
+    def _save(self, programs: list[Program]) -> ConfigFlowResult:
+        return self.async_create_entry(
+            data={
+                **self.config_entry.options,
+                CONF_PROGRAMS: [asdict(program) for program in programs],
+            }
+        )
+
+
+def _validated(
+    user_input: dict[str, Any], others: list[Program]
+) -> tuple[Program | None, dict[str, str]]:
+    """Return the program a form describes, or what is wrong with it.
+
+    The numbers of a form arrive as floats. Names tell programs apart in the
+    selector, so two may not differ only in case or in spaces around them.
+    """
+    errors: dict[str, str] = {}
+    name = user_input[CONF_NAME].strip()
+    if not name:
+        errors[CONF_NAME] = "name_required"
+    elif name.casefold() in {other.name.casefold() for other in others}:
+        errors[CONF_NAME] = "name_exists"
+    spin_speed = int(user_input["spin_speed"])
+    if spin_speed % SPIN_STEP_RPM:
+        errors["spin_speed"] = "spin_speed_step"
+    if errors:
+        return None, errors
+    code = user_input.get("program_code")
+    program = Program(
+        name=name,
+        program=int(user_input["program"]),
+        program_code=None if code is None else int(code),
+        temperature=int(user_input["temperature"]),
+        spin_speed=spin_speed,
+    )
+    return program, {}

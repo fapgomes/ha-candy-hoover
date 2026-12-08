@@ -12,7 +12,7 @@ involved.
 
 | Appliance | What you get |
 | --- | --- |
-| Washing machine or washer-dryer | State, phase, remaining time, delayed start, program, temperature, spin speed, program code and error code, a remote control indicator, buttons to pause, resume and stop, and an action to start a program with its temperature and spin speed |
+| Washing machine or washer-dryer | State, phase, remaining time, delayed start, program, temperature, spin speed, program code and error code, a remote control indicator, a selector of your saved programs with their temperature, spin speed and start delay, buttons to start, pause, resume and stop, and an action to start a program |
 | Tumble dryer | State |
 | Oven | State |
 | Dishwasher | State |
@@ -88,6 +88,11 @@ Washing machine:
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
+| Program | Select | The saved program to start; see [Programs](#programs) |
+| Temperature | Number | Temperature the chosen program is started with, in °C |
+| Spin speed | Number | Spin speed the chosen program is started with, in rpm |
+| Start delay | Number | Minutes to wait before the program starts, in steps of 30 |
+| Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen |
 | Pause | Button | Available while a program is running |
 | Resume | Button | Available while a program is paused |
 | Stop | Button | Stops the program, or cancels a delayed start |
@@ -96,11 +101,34 @@ The buttons are unavailable while remote control is off on the machine.
 
 Tumble dryer, oven and dishwasher each have a **State** sensor.
 
-## Starting a program
+## Programs
+
+The machine does not list its programs: it only reports the number and the code
+of the one selected on it. So the programs you want to start from Home Assistant
+are saved once, each under a name of your choice:
+
+1. Select the program on the machine.
+2. Go to **Settings > Devices & services > Candy and Hoover Appliances** and
+   select **Configure** on the washing machine.
+3. Choose **Add a program**. The form opens with the number, the code, the
+   temperature and the spin speed the machine reports for the program selected
+   on it at that moment. Give it a name and save.
+
+Repeat for each program. The same menu changes and removes saved programs.
+
+To start one, enable remote control on the machine, choose the program in the
+**Program** selector of the device page and press **Start**. Choosing a program
+fills in the temperature and the spin speed it was saved with; change them, and
+the start delay, before pressing **Start** if you want something else. These
+choices are kept in Home Assistant, and the machine only learns of them when it
+is started.
+
+## Starting a program from an automation
 
 Remote control has to be enabled on the machine, usually by turning its dial to
 the remote control position. Then, in an automation or in **Developer tools >
-Actions**:
+Actions**, the `start_program` action starts any program by its numbers, saved
+or not:
 
 ```yaml
 action: candy_hoover.start_program

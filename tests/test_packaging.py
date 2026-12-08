@@ -6,6 +6,10 @@ import struct
 
 import yaml
 
+from custom_components.candy_hoover.button import BUTTONS, START
+from custom_components.candy_hoover.config_flow import PROGRAM_SCHEMA
+from custom_components.candy_hoover.number import NUMBERS
+from custom_components.candy_hoover.select import PROGRAM
 from custom_components.candy_hoover.sensor import SENSORS
 
 ROOT = Path(__file__).parents[1]
@@ -64,6 +68,48 @@ def test_sensor_names_are_translated():
                     continue
                 assert names[key]["name"], (language, key)
                 assert icons[key]["default"].startswith("mdi:"), key
+
+
+def test_control_names_are_translated():
+    controls = [
+        ("select", PROGRAM),
+        ("button", START),
+        *(("number", description) for description in NUMBERS),
+        *(("button", d) for descriptions in BUTTONS.values() for d in descriptions),
+    ]
+    icons = load(INTEGRATION / "icons.json")["entity"]
+    for language in ("en", "pt"):
+        names = load(INTEGRATION / "translations" / f"{language}.json")["entity"]
+        for platform, description in controls:
+            key = description.translation_key
+            if key is None:
+                assert description.device_class is not None, description.key
+                continue
+            assert names[platform][key]["name"], (language, platform, key)
+            assert icons[platform][key]["default"].startswith("mdi:"), (platform, key)
+
+
+def test_options_flow_texts_are_translated():
+    fields = {str(key) for key in PROGRAM_SCHEMA.schema}
+    for language in ("en", "pt"):
+        options = load(INTEGRATION / "translations" / f"{language}.json")["options"]
+        steps = options["step"]
+        assert set(steps["init"]["menu_options"]) == {
+            "add_program",
+            "edit_program",
+            "remove_program",
+        }
+        for step in ("add_program", "edit_program_details"):
+            assert set(steps[step]["data"]) == fields, (language, step)
+            assert set(steps[step]["data_description"]) == fields, (language, step)
+        assert set(steps["edit_program"]["data"]) == {"selected"}
+        assert set(steps["remove_program"]["data"]) == {"programs"}
+        assert set(options["error"]) == {
+            "name_exists",
+            "name_required",
+            "spin_speed_step",
+        }
+        assert all(step["title"] for step in steps.values()), language
 
 
 def test_manifest_meets_hacs_requirements():

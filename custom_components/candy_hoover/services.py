@@ -11,7 +11,7 @@ import probatio
 
 from .api import commands
 from .api.const import ApplianceType
-from .const import DOMAIN
+from .const import DOMAIN, MAX_DELAY_MINUTES, MAX_SPIN_SPEED, MAX_TEMPERATURE
 from .coordinator import CandyHooverCoordinator
 
 SERVICE_START_PROGRAM = "start_program"
@@ -20,10 +20,6 @@ ATTR_PROGRAM_CODE = "program_code"
 ATTR_TEMPERATURE = "temperature"
 ATTR_SPIN_SPEED = "spin_speed"
 ATTR_DELAY = "delay"
-
-MAX_TEMPERATURE = 90
-MAX_SPIN_SPEED = 1600
-MAX_DELAY_MINUTES = 1440
 
 START_PROGRAM_SCHEMA = probatio.Schema(
     {
