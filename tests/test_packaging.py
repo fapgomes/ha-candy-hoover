@@ -78,7 +78,7 @@ def test_manifest_meets_hacs_requirements():
     } <= manifest.keys()
     assert (manifest["domain"], manifest["version"], manifest["requirements"]) == (
         "candy_hoover",
-        "0.1.0",
+        "0.2.0",
         [],
     )
 
