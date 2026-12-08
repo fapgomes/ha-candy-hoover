@@ -1,0 +1,99 @@
+"""Tests for what HACS and Home Assistant expect to find in the repository."""
+
+import json
+from pathlib import Path
+import struct
+
+import yaml
+
+from custom_components.candy_hoover.sensor import SENSORS
+
+ROOT = Path(__file__).parents[1]
+INTEGRATION = ROOT / "custom_components" / "candy_hoover"
+
+
+def load(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def leaves(node, prefix=""):
+    if isinstance(node, dict):
+        return {
+            leaf
+            for key, value in node.items()
+            for leaf in leaves(value, f"{prefix}{key}.")
+        }
+    return {prefix.rstrip(".")}
+
+
+def test_translations_have_the_same_keys():
+    assert leaves(load(INTEGRATION / "translations" / "pt.json")) == leaves(
+        load(INTEGRATION / "translations" / "en.json")
+    )
+
+
+def test_service_fields_are_translated():
+    fields = yaml.safe_load((INTEGRATION / "services.yaml").read_text())[
+        "start_program"
+    ]["fields"]
+    translated = load(INTEGRATION / "translations" / "en.json")["services"][
+        "start_program"
+    ]["fields"]
+    assert set(translated) == set(fields)
+
+
+def test_enum_sensor_states_are_translated():
+    labels = load(INTEGRATION / "translations" / "en.json")["entity"]["sensor"]
+    for descriptions in SENSORS.values():
+        for description in descriptions:
+            if description.options is not None:
+                assert set(labels[description.translation_key]["state"]) == set(
+                    description.options
+                )
+
+
+def test_manifest_meets_hacs_requirements():
+    manifest = load(INTEGRATION / "manifest.json")
+    assert {
+        "domain",
+        "documentation",
+        "issue_tracker",
+        "codeowners",
+        "name",
+        "version",
+    } <= manifest.keys()
+    assert (manifest["domain"], manifest["version"], manifest["requirements"]) == (
+        "candy_hoover",
+        "0.1.0",
+        [],
+    )
+
+
+def test_hacs_json():
+    assert load(ROOT / "hacs.json") == {
+        "name": "Candy Hoover",
+        "homeassistant": "2026.9.0",
+    }
+
+
+def test_brand_icon_is_a_256_pixel_png():
+    data = (INTEGRATION / "brand" / "icon.png").read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", data[16:24]) == (256, 256)
+
+
+def test_license_is_gpl_3():
+    text = (ROOT / "LICENSE").read_text()
+    assert "GNU GENERAL PUBLIC LICENSE" in text and "Version 3, 29 June 2007" in text
+
+
+def test_only_one_integration_directory():
+    assert [
+        p.name
+        for p in (ROOT / "custom_components").iterdir()
+        if p.is_dir() and p.name != "__pycache__"
+    ] == ["candy_hoover"]
+
+
+def test_no_strings_json():
+    assert not (INTEGRATION / "strings.json").exists()

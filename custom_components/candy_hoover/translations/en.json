@@ -117,7 +117,7 @@
       "message": "The appliance is not answering, so it cannot be commanded right now."
     },
     "command_failed": {
-      "message": "The appliance did not accept the command: {error}"
+      "message": "The command failed: {error}"
     },
     "device_not_found": {
       "message": "The chosen device is not a Candy Hoover appliance."

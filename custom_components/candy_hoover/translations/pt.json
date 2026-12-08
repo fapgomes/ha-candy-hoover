@@ -1,0 +1,156 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Adicionar um eletrodoméstico Candy ou Hoover",
+        "description": "Ligue o aparelho e indique o endereço. A cifra e o tipo de aparelho são detetados automaticamente.",
+        "data": {
+          "host": "Endereço"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome do aparelho na sua rede. O aparelho tem de estar ligado."
+        }
+      },
+      "key": {
+        "title": "Chave de cifra",
+        "description": "O aparelho cifra as respostas e não foi possível descobrir a chave. Indique a chave de 16 caracteres deste aparelho.",
+        "data": {
+          "key": "Chave de cifra"
+        },
+        "data_description": {
+          "key": "Exatamente 16 caracteres, com as maiúsculas e minúsculas tal como foram dadas."
+        }
+      },
+      "reconfigure": {
+        "title": "Alterar o endereço",
+        "description": "Indique o novo endereço do mesmo aparelho.",
+        "data": {
+          "host": "Endereço"
+        },
+        "data_description": {
+          "host": "Endereço IP ou nome do aparelho na sua rede. O aparelho tem de estar ligado."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "O aparelho não respondeu. Confirme que está ligado e que o endereço está certo.",
+      "invalid_key": "Essa chave não decifra o que o aparelho envia. Tem de ter exatamente 16 caracteres.",
+      "invalid_response": "Alguma coisa respondeu nesse endereço, mas não da forma que estes aparelhos respondem."
+    },
+    "abort": {
+      "already_configured": "Este endereço já está configurado.",
+      "reconfigure_successful": "O endereço foi alterado.",
+      "wrong_appliance": "O aparelho nesse endereço é de outro tipo. Adicione-o como um aparelho novo."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "remote_control": {
+        "name": "Controlo remoto"
+      }
+    },
+    "button": {
+      "pause": {
+        "name": "Pausar"
+      },
+      "resume": {
+        "name": "Retomar"
+      },
+      "stop": {
+        "name": "Parar"
+      }
+    },
+    "sensor": {
+      "machine_state": {
+        "name": "Estado",
+        "state": {
+          "idle": "Em espera",
+          "running": "A funcionar",
+          "paused": "Em pausa",
+          "delayed_start_selection": "A escolher início diferido",
+          "delayed_start_programmed": "Início diferido programado",
+          "error": "Erro",
+          "finished": "Terminado"
+        }
+      },
+      "wash_phase": {
+        "name": "Fase",
+        "state": {
+          "stopped": "Parada",
+          "prewash": "Pré-lavagem",
+          "wash": "Lavagem",
+          "rinse": "Enxaguamento",
+          "last_rinse": "Último enxaguamento",
+          "end": "Fim",
+          "drying": "Secagem",
+          "error": "Erro",
+          "steam": "Vapor",
+          "good_night": "Boa noite",
+          "spin": "Centrifugação"
+        }
+      },
+      "remaining_time": {
+        "name": "Tempo restante"
+      },
+      "oven_state": {
+        "name": "Estado",
+        "state": {
+          "idle": "Em espera",
+          "heating": "A aquecer"
+        }
+      },
+      "dishwasher_state": {
+        "name": "Estado",
+        "state": {
+          "idle": "Em espera",
+          "prewash": "Pré-lavagem",
+          "wash": "Lavagem",
+          "rinse": "Enxaguamento",
+          "drying": "Secagem",
+          "finished": "Terminado"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "appliance_unavailable": {
+      "message": "O aparelho não está a responder, por isso não é possível enviar-lhe comandos neste momento."
+    },
+    "command_failed": {
+      "message": "O comando falhou: {error}"
+    },
+    "device_not_found": {
+      "message": "O dispositivo escolhido não é um aparelho Candy Hoover."
+    },
+    "entry_not_loaded": {
+      "message": "O aparelho não está configurado neste momento. Recarregue a entrada e tente de novo."
+    },
+    "not_supported": {
+      "message": "Só as máquinas de lavar roupa podem ser iniciadas a partir do Home Assistant."
+    }
+  },
+  "services": {
+    "start_program": {
+      "name": "Iniciar programa",
+      "description": "Inicia um programa numa máquina de lavar roupa, já ou com atraso. O controlo remoto tem de estar ativo na máquina.",
+      "fields": {
+        "device_id": {
+          "name": "Aparelho",
+          "description": "A máquina de lavar roupa a iniciar."
+        },
+        "program": {
+          "name": "Programa",
+          "description": "Número do programa, tal como a máquina o indica quando esse programa está selecionado."
+        },
+        "program_code": {
+          "name": "Código do programa",
+          "description": "Código do programa, tal como a máquina o indica quando esse programa está selecionado. Deixe vazio se a máquina não indicar nenhum."
+        },
+        "delay": {
+          "name": "Atraso",
+          "description": "Minutos a esperar antes de o programa começar."
+        }
+      }
+    }
+  }
+}

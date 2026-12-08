@@ -1,0 +1,129 @@
+# Candy Hoover for Home Assistant
+
+A local integration for Candy and Hoover appliances that speak the Simply-Fi /
+Wizard HTTP protocol on your own network. It reads the state of the appliance
+and can start, pause, resume and stop a washing machine. No cloud account is
+involved.
+
+> This is an unofficial community project. It is not affiliated with, endorsed
+> by or supported by Candy, Hoover or Haier.
+
+## Supported appliances
+
+| Appliance | What you get |
+| --- | --- |
+| Washing machine | State, phase and remaining time, a remote control indicator, buttons to pause, resume and stop, and an action to start a program |
+| Tumble dryer | State |
+| Oven | State |
+| Dishwasher | State |
+
+Reading follows the protocol as the community documented it. **Control (the
+buttons and the action) is not yet validated on real hardware.** If you try it,
+please report what happened in an issue.
+
+The appliance has to answer on its local HTTP interface, at
+`http://<address>/http-read.json?encrypted=1`. Appliances that do not answer
+there, such as those that only work through the hOn app, cannot be used with
+this integration.
+
+## Requirements
+
+- Home Assistant 2026.9.0 or newer.
+- The appliance connected to your Wi-Fi and switched on. These appliances leave
+  the network when they are switched off.
+- A fixed address for the appliance (a DHCP reservation in your router).
+
+## Installation
+
+With [HACS](https://hacs.xyz/), as a custom repository:
+
+1. Open HACS, then the menu in the top right corner, then **Custom
+   repositories**.
+2. Add `https://github.com/fapgomes/ha-candy-hoover` with the type
+   **Integration**.
+3. Find **Candy Hoover** in HACS, download it, and restart Home Assistant.
+
+By hand: copy the `custom_components/candy_hoover` directory into the
+`custom_components` directory of your Home Assistant configuration, and restart
+Home Assistant.
+
+## Configuration
+
+1. Switch the appliance on.
+2. Go to **Settings > Devices & services > Add integration** and choose
+   **Candy Hoover**.
+3. Enter the address of the appliance, for example `192.0.2.10`.
+
+The integration works out the rest: whether the appliance sends plain text,
+hex-encoded text or encrypted text, the encryption key when there is one, and
+which kind of appliance it is. If the key cannot be recovered, you are asked for
+it; it has 16 characters.
+
+If the address of the appliance changes, open the integration entry and choose
+**Reconfigure**. There is no need to remove and add it again.
+
+The appliance is read once a minute. While it is switched off its entities show
+as unavailable, and they come back by themselves when it is switched on.
+
+## Entities
+
+Washing machine:
+
+| Entity | Kind | Notes |
+| --- | --- | --- |
+| State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished |
+| Phase | Sensor | Prewash, wash, rinse, last rinse, spin, drying, steam and others |
+| Remaining time | Sensor | Minutes; 0 when no program is running |
+| Remote control | Binary sensor | On when the machine accepts commands |
+| Pause, Resume, Stop | Buttons | Send the command to the machine |
+
+Tumble dryer, oven and dishwasher each have a **State** sensor.
+
+## Starting a program
+
+Remote control has to be enabled on the machine. Then, in an automation or in
+**Developer tools > Actions**:
+
+```yaml
+action: candy_hoover.start_program
+data:
+  device_id: <the washing machine>
+  program: 11
+  program_code: 135
+  delay: 60
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `device_id` | yes | The washing machine |
+| `program` | yes | Program number |
+| `program_code` | no | Program code; leave it out if your machine reports none |
+| `delay` | no | Minutes to wait before starting, 0 to 1440; 0 when left out |
+
+To find the numbers of a program, select it on the machine and download the
+diagnostics (see below). In the `status` section, the program number is `Pr` (or
+`PrNm` on some machines) and the program code is `PrCode`.
+
+## Diagnostics and new models
+
+Go to **Settings > Devices & services > Candy Hoover**, open the appliance, and
+choose **Download diagnostics**. The file has the settings of the entry, with
+the address and the encryption key hidden, and the last status exactly as the
+appliance sent it.
+
+If your appliance is not read correctly, or shows a state as unknown, please
+[open an issue](https://github.com/fapgomes/ha-candy-hoover/issues) and attach
+that file, together with the model of the appliance and what it was doing at the
+time.
+
+## Credits
+
+The protocol was worked out and documented by the community, notably in
+[ofalvai/home-assistant-candy](https://github.com/ofalvai/home-assistant-candy),
+in [MelvinGr/CandySimplyFi-tool](https://github.com/MelvinGr/CandySimplyFi-tool)
+and in the Home Assistant community forum. This integration is written from
+scratch and shares no code with those projects.
+
+## License
+
+[GPL-3.0-only](LICENSE).
