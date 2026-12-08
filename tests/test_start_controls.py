@@ -28,6 +28,8 @@ RAPID = {
     "program_code": None,
     "temperature": 30,
     "spin_speed": 1000,
+    "soil_level": 2,
+    "duration": None,
 }
 PROGRAMS = (ALL_IN_ONE, DRYING, RAPID)
 
@@ -115,7 +117,9 @@ async def test_the_first_program_saved_is_chosen_with_its_values(hass, aioclient
     form = await hass.config_entries.options.async_configure(
         menu["flow_id"], {"next_step_id": "add_program"}
     )
-    await hass.config_entries.options.async_configure(form["flow_id"], ALL_IN_ONE)
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {k: v for k, v in ALL_IN_ONE.items() if v is not None}
+    )
     await hass.async_block_till_done()
     assert state_of(hass, entry, "select", "program").state == "All in one 59'"
     assert settings(hass, entry) == (40, 800, 1)
@@ -188,7 +192,8 @@ async def test_start_sends_the_chosen_program_with_the_settings(hass, aioclient_
     ("name", "query"),
     [
         ("Low dry heat", "StSt=1&DelVl=0&PrNm=13&PrCode=71&TmpTgt=0&SpdTgt=0"),
-        ("Rapid 30'", "StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10"),
+        # Rapid was saved with a soil level, which goes along.
+        ("Rapid 30'", "StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10&SLevTgt=2"),
     ],
 )
 async def test_start_right_away_with_the_values_of_the_program(
@@ -272,7 +277,9 @@ async def test_saving_a_program_adds_it_to_the_select_and_keeps_the_choice(
     form = await hass.config_entries.options.async_configure(
         menu["flow_id"], {"next_step_id": "add_program"}
     )
-    await hass.config_entries.options.async_configure(form["flow_id"], DRYING)
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {k: v for k, v in DRYING.items() if v is not None}
+    )
     await hass.async_block_till_done()
     state = state_of(hass, entry, "select", "program")
     assert state.attributes["options"] == ["All in one 59'", "Low dry heat"]
@@ -287,3 +294,26 @@ async def test_no_start_controls_for_other_appliances(hass, aioclient_mock):
     assert entity_id_of(hass, entry, "select", "program") is None
     assert entity_id_of(hass, entry, "number", "temperature") is None
     assert entity_id_of(hass, entry, "button", "start") is None
+
+
+async def test_duration_sensor_shows_how_long_the_chosen_program_takes(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock)
+    duration = lambda: state_of(hass, entry, "sensor", "program_duration")
+    assert (duration().state, duration().attributes["unit_of_measurement"]) == (
+        "23",
+        "min",
+    )
+    # Rapid was saved without one.
+    await choose(hass, entry, "Rapid 30'")
+    assert duration().state == "unknown"
+    await choose(hass, entry, "Low dry heat")
+    assert duration().state == "23"
+
+
+async def test_no_duration_sensor_for_other_appliances(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=load_fixture("dishwasher.json"))
+    entry = make_entry(ApplianceType.DISHWASHER)
+    await setup_entry(hass, entry)
+    assert entity_id_of(hass, entry, "sensor", "program_duration") is None

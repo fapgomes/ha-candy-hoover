@@ -35,6 +35,8 @@ ALL_IN_ONE = {
     "program_code": 135,
     "temperature": 40,
     "spin_speed": 800,
+    "soil_level": None,
+    "duration": 23,
 }
 DRYING = {
     "name": "Low dry heat",
@@ -42,6 +44,8 @@ DRYING = {
     "program_code": 71,
     "temperature": 0,
     "spin_speed": 0,
+    "soil_level": None,
+    "duration": 23,
 }
 _FIXTURES = Path(__file__).parent / "fixtures"
 

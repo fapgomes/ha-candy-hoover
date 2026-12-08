@@ -62,14 +62,18 @@
           "program": "Program number",
           "program_code": "Program code",
           "temperature": "Temperature",
-          "spin_speed": "Spin speed"
+          "spin_speed": "Spin speed",
+          "soil_level": "Soil level",
+          "duration": "Duration"
         },
         "data_description": {
           "name": "The name shown in the program selector.",
           "program": "As the Program sensor shows it while this program is selected on the machine.",
           "program_code": "As the Program code sensor shows it. Leave empty if the machine reports none.",
           "temperature": "The temperature the program gets when you choose it, in °C. 0 is a cold wash, and the value for a drying program.",
-          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program."
+          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program.",
+          "soil_level": "As the machine reports it for this program: on one machine 2 is its normal level. Leave empty for a program without soil levels.",
+          "duration": "Minutes the program takes, as the machine reported them. Only shown in Home Assistant, not sent to the machine."
         }
       },
       "edit_program": {
@@ -86,14 +90,18 @@
           "program": "Program number",
           "program_code": "Program code",
           "temperature": "Temperature",
-          "spin_speed": "Spin speed"
+          "spin_speed": "Spin speed",
+          "soil_level": "Soil level",
+          "duration": "Duration"
         },
         "data_description": {
           "name": "The name shown in the program selector.",
           "program": "As the Program sensor shows it while this program is selected on the machine.",
           "program_code": "As the Program code sensor shows it. Leave empty if the machine reports none.",
           "temperature": "The temperature the program gets when you choose it, in °C. 0 is a cold wash, and the value for a drying program.",
-          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program."
+          "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program.",
+          "soil_level": "As the machine reports it for this program: on one machine 2 is its normal level. Leave empty for a program without soil levels.",
+          "duration": "Minutes the program takes, as the machine reported them. Only shown in Home Assistant, not sent to the machine."
         }
       },
       "remove_program": {
@@ -183,6 +191,9 @@
       "program_code": {
         "name": "Program code"
       },
+      "program_duration": {
+        "name": "Program duration"
+      },
       "spin_speed": {
         "name": "Spin speed"
       },
@@ -206,6 +217,14 @@
           "drying": "Drying",
           "finished": "Finished"
         }
+      }
+    },
+    "switch": {
+      "detergent_auto_dosing": {
+        "name": "Detergent auto dosing"
+      },
+      "softener_auto_dosing": {
+        "name": "Softener auto dosing"
       }
     }
   },
@@ -253,6 +272,10 @@
         "spin_speed": {
           "name": "Spin speed",
           "description": "Spin speed in rpm, in steps of 100. 0 is no spin, and is also the value for a drying program."
+        },
+        "soil_level": {
+          "name": "Soil level",
+          "description": "Soil level number, for programs that have one. Left out, the machine may run a shorter wash than the one its own app starts."
         },
         "delay": {
           "name": "Delay",

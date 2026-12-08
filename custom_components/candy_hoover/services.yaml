@@ -38,6 +38,14 @@ start_program:
           step: 100
           unit_of_measurement: rpm
           mode: box
+    soil_level:
+      required: false
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 9
+          mode: box
     delay:
       required: false
       default: 0

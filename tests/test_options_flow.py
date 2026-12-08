@@ -17,7 +17,7 @@ from . import (
     washing_machine,
 )
 
-NUMBERS = ("program", "program_code", "temperature", "spin_speed")
+NUMBERS = ("program", "program_code", "temperature", "spin_speed", "duration")
 
 
 async def set_up(hass, aioclient_mock, *programs):
@@ -43,7 +43,9 @@ async def go(hass, entry, step):
 
 
 async def submit(hass, form, **data):
-    result = await hass.config_entries.options.async_configure(form["flow_id"], data)
+    # A form does not send the fields that were left empty.
+    filled = {key: value for key, value in data.items() if value is not None}
+    result = await hass.config_entries.options.async_configure(form["flow_id"], filled)
     await hass.async_block_till_done()
     return result
 
@@ -100,6 +102,7 @@ async def test_add_program(hass, aioclient_mock):
         program_code=135.0,
         temperature=40.0,
         spin_speed=800.0,
+        duration=23.0,
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert entry.options == {"programs": [ALL_IN_ONE]}
@@ -124,6 +127,8 @@ async def test_add_program_without_a_code(hass, aioclient_mock):
                 "program_code": None,
                 "temperature": 30,
                 "spin_speed": 1000,
+                "soil_level": None,
+                "duration": None,
             }
         ]
     }
@@ -220,3 +225,43 @@ async def test_only_washing_machines_have_options(hass, aioclient_mock):
     aioclient_mock.get(READ0, text=load_fixture("dishwasher.json"))
     dishwasher = make_entry(ApplianceType.DISHWASHER)
     assert (washer.supports_options, dishwasher.supports_options) == (True, False)
+
+
+async def test_add_form_takes_the_soil_level_and_the_duration_from_the_machine(
+    hass, aioclient_mock
+):
+    # Seen on a real machine: sent no soil level, it runs a shorter wash than
+    # the one its own app starts. So the level is saved with the program.
+    entry = await set_up(hass, aioclient_mock)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        READ0,
+        text=washing_machine(
+            Pr="1", PrCode="11", Temp="20", SpinSp="10", SLevel="2", RemTime="7620"
+        ),
+    )
+    form = await go(hass, entry, "add_program")
+    eco = {
+        "name": "Eco 20 °C",
+        "program": 1,
+        "program_code": 11,
+        "temperature": 20,
+        "spin_speed": 1000,
+        "soil_level": 2,
+        "duration": 127,
+    }
+    assert suggested(form) == eco | {"name": None}
+    await submit(hass, form, **(eco | {"soil_level": 2.0, "duration": 127.0}))
+    assert entry.options == {"programs": [eco]}
+    assert type(entry.options["programs"][0]["soil_level"]) is int
+
+
+async def test_programs_saved_before_these_fields_existed_still_load(
+    hass, aioclient_mock
+):
+    old = {k: v for k, v in ALL_IN_ONE.items() if k not in ("soil_level", "duration")}
+    entry = await set_up(hass, aioclient_mock, old)
+    form = await submit(
+        hass, await go(hass, entry, "edit_program"), selected="All in one 59'"
+    )
+    assert suggested(form) == old | {"soil_level": None, "duration": None}

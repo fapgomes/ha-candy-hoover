@@ -62,14 +62,18 @@
           "program": "Número do programa",
           "program_code": "Código do programa",
           "temperature": "Temperatura",
-          "spin_speed": "Centrifugação"
+          "spin_speed": "Centrifugação",
+          "soil_level": "Nível de sujidade",
+          "duration": "Duração"
         },
         "data_description": {
           "name": "O nome que aparece no seletor de programas.",
           "program": "Tal como o sensor Programa o mostra enquanto este programa está selecionado na máquina.",
           "program_code": "Tal como o sensor Código do programa o mostra. Deixe vazio se a máquina não reportar nenhum.",
           "temperature": "A temperatura com que o programa fica quando o escolhe, em °C. 0 é lavagem a frio, e é o valor para um programa de secagem.",
-          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem."
+          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem.",
+          "soil_level": "Tal como a máquina o reporta para este programa: numa máquina, 2 é o nível normal. Deixe vazio num programa sem níveis de sujidade.",
+          "duration": "Minutos que o programa demora, tal como a máquina os reportou. Só é mostrada no Home Assistant, não é enviada à máquina."
         }
       },
       "edit_program": {
@@ -86,14 +90,18 @@
           "program": "Número do programa",
           "program_code": "Código do programa",
           "temperature": "Temperatura",
-          "spin_speed": "Centrifugação"
+          "spin_speed": "Centrifugação",
+          "soil_level": "Nível de sujidade",
+          "duration": "Duração"
         },
         "data_description": {
           "name": "O nome que aparece no seletor de programas.",
           "program": "Tal como o sensor Programa o mostra enquanto este programa está selecionado na máquina.",
           "program_code": "Tal como o sensor Código do programa o mostra. Deixe vazio se a máquina não reportar nenhum.",
           "temperature": "A temperatura com que o programa fica quando o escolhe, em °C. 0 é lavagem a frio, e é o valor para um programa de secagem.",
-          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem."
+          "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem.",
+          "soil_level": "Tal como a máquina o reporta para este programa: numa máquina, 2 é o nível normal. Deixe vazio num programa sem níveis de sujidade.",
+          "duration": "Minutos que o programa demora, tal como a máquina os reportou. Só é mostrada no Home Assistant, não é enviada à máquina."
         }
       },
       "remove_program": {
@@ -183,6 +191,9 @@
       "program_code": {
         "name": "Código do programa"
       },
+      "program_duration": {
+        "name": "Duração do programa"
+      },
       "spin_speed": {
         "name": "Centrifugação"
       },
@@ -206,6 +217,14 @@
           "drying": "Secagem",
           "finished": "Terminado"
         }
+      }
+    },
+    "switch": {
+      "detergent_auto_dosing": {
+        "name": "Dosagem automática de detergente"
+      },
+      "softener_auto_dosing": {
+        "name": "Dosagem automática de amaciador"
       }
     }
   },
@@ -253,6 +272,10 @@
         "spin_speed": {
           "name": "Centrifugação",
           "description": "Velocidade de centrifugação em rpm, em passos de 100. 0 é sem centrifugação, e é também o valor para um programa de secagem."
+        },
+        "soil_level": {
+          "name": "Nível de sujidade",
+          "description": "Número do nível de sujidade, nos programas que o têm. Sem ele, a máquina pode fazer uma lavagem mais curta do que a que a sua própria app inicia."
         },
         "delay": {
           "name": "Atraso",

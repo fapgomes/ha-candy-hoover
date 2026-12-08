@@ -17,8 +17,8 @@ involved.
 | Oven | State |
 | Dishwasher | State |
 
-Reading, stopping and starting a program with a delay are checked on one real
-washer-dryer. **Pause and resume are not yet checked on real hardware, and other
+Reading, stopping, starting a program with a delay, the soil level and the auto
+dosing switches are checked on one real washer-dryer. **Pause and resume are not yet checked on real hardware, and other
 models may take the start command in a different form.** If your machine does
 not do what you asked, please report it in an issue with the diagnostics.
 
@@ -85,6 +85,7 @@ Washing machine:
 | Program | Sensor | Number of the selected program |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm |
+| Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved |
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
@@ -93,6 +94,7 @@ Washing machine:
 | Spin speed (rpm) | Number | Spin speed the chosen program is started with |
 | Start delay | Number | Hours to wait before the program starts, in steps of half an hour |
 | Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen |
+| Detergent auto dosing, Softener auto dosing | Switches (configuration) | On machines with dosing tanks: whether the machine doses from each tank. A setting of the machine, kept for every program that follows |
 | Pause | Button | Available while a program is running |
 | Resume | Button | Available while a program is paused |
 | Stop | Button | Stops the program, or cancels a delayed start |
@@ -111,12 +113,21 @@ are saved once, each under a name of your choice:
 2. Go to **Settings > Devices & services > Candy and Hoover Appliances** and
    select **Configure** on the washing machine.
 3. Choose **Add a program**. The form opens with the number, the code, the
-   temperature and the spin speed the machine reports for the program selected
-   on it at that moment. Give it a name and save.
+   temperature, the spin speed, the soil level and the duration the machine
+   reports for the program selected on it at that moment. Give it a name and
+   save.
 
 ![The form that adds a program, filled in with what the machine reports](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/add-program.png)
 
 Repeat for each program. The same menu changes and removes saved programs.
+
+A machine in remote control reports the last program it was sent, not the
+position of its dial. A program scheduled from the manufacturer's app is
+reported as well, so that is another way to bring one into the form.
+
+To make a variant of a program, such as a hotter one, save it again under
+another name with the same number and code and your own values. The number and
+the code always have to be those of a program the machine has.
 
 To start one, enable remote control on the machine, choose the program in the
 **Program** selector of the device page and press **Start**. The selector
@@ -150,11 +161,14 @@ data:
 | `program_code` | no | Program code; leave it out if your machine reports none |
 | `temperature` | yes | Washing temperature in °C, 0 to 90; 0 is a cold wash |
 | `spin_speed` | yes | Spin speed in rpm, 0 to 1600 in steps of 100; 0 is no spin |
+| `soil_level` | no | Soil level number, for programs that have one |
 | `delay` | no | Minutes to wait before starting, 0 to 1440 in steps of 30; 0 when left out |
 
 The temperature and the spin speed are required because the machine does not
 fall back to the usual values of the program: sent neither, it washes cold and
-does not spin. For a drying program, send 0 for both. The machine is not asked
+does not spin. For a drying program, send 0 for both. The soil level changes
+the wash too: without it, one machine ran a shorter program than the one its
+own app starts. The machine is not asked
 whether a value suits the program, so choose values the program allows.
 
 To find the numbers of a program, select it on the machine: the **Program** and

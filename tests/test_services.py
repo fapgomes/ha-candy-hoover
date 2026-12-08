@@ -91,6 +91,8 @@ async def test_start_program_now_and_without_a_program_code(hass, aioclient_mock
         {"spin_speed": 850},
         {"spin_speed": 1700},
         {"spin_speed": None},
+        {"soil_level": -1},
+        {"soil_level": 10},
     ],
 )
 async def test_start_program_rejects_bad_input(hass, aioclient_mock, changes):
@@ -99,6 +101,15 @@ async def test_start_program_rejects_bad_input(hass, aioclient_mock, changes):
     with pytest.raises(probatio.Invalid):
         await call(hass, device_id=device_id, **data)
     assert writes(aioclient_mock) == []
+
+
+async def test_start_program_with_a_soil_level(hass, aioclient_mock):
+    device_id = await start_machine(hass, aioclient_mock)
+    await call(hass, device_id=device_id, soil_level="2", **WASH)
+    assert writes(aioclient_mock) == [
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=0&PrNm=11&PrCode=135"
+        "&TmpTgt=40&SpdTgt=8&SLevTgt=2"
+    ]
 
 
 async def test_start_program_with_remote_control_off(hass, aioclient_mock):

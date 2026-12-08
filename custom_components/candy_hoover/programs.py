@@ -24,6 +24,10 @@ class Program:
     program_code: int | None
     temperature: int
     spin_speed: int
+    # Not every program has a soil level, and the duration is only what the
+    # machine reported when the program was saved: it is not sent.
+    soil_level: int | None = None
+    duration: int | None = None
 
 
 def saved_programs(entry: ConfigEntry) -> list[Program]:

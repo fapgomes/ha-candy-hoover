@@ -28,6 +28,7 @@ from .api.models.dishwasher import DishwasherState
 from .api.models.oven import OvenState
 from .api.models.washing_machine import WashingMachineStatus, WashPhase
 from .coordinator import CandyHooverConfigEntry
+from .entity import CandyHooverStartSettingEntity
 from .entity import CandyHooverEntity
 
 
@@ -134,6 +135,14 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
 }
 
 
+PROGRAM_DURATION = SensorEntityDescription(
+    key="program_duration",
+    translation_key="program_duration",
+    device_class=SensorDeviceClass.DURATION,
+    native_unit_of_measurement=UnitOfTime.MINUTES,
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CandyHooverConfigEntry,
@@ -141,10 +150,13 @@ async def async_setup_entry(
 ) -> None:
     """Add the sensors of the appliance behind a config entry."""
     coordinator = entry.runtime_data
-    async_add_entities(
+    entities: list[SensorEntity] = [
         CandyHooverSensor(coordinator, description)
         for description in SENSORS[coordinator.appliance_type]
-    )
+    ]
+    if coordinator.appliance_type == ApplianceType.WASHING_MACHINE:
+        entities.append(CandyHooverProgramDurationSensor(coordinator, PROGRAM_DURATION))
+    async_add_entities(entities)
 
 
 class CandyHooverSensor(CandyHooverEntity, SensorEntity):
@@ -158,3 +170,17 @@ class CandyHooverSensor(CandyHooverEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class CandyHooverProgramDurationSensor(CandyHooverStartSettingEntity, SensorEntity):
+    """How long the program chosen in Home Assistant takes.
+
+    It is the duration the machine reported when the program was saved, so it
+    is unknown for a program saved without one.
+    """
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the minutes the chosen program was saved with."""
+        program = self.coordinator.start_settings.program
+        return program.duration if program else None

@@ -11,7 +11,13 @@ import probatio
 
 from .api import commands
 from .api.const import ApplianceType
-from .const import DOMAIN, MAX_DELAY_MINUTES, MAX_SPIN_SPEED, MAX_TEMPERATURE
+from .const import (
+    DOMAIN,
+    MAX_DELAY_MINUTES,
+    MAX_SOIL_LEVEL,
+    MAX_SPIN_SPEED,
+    MAX_TEMPERATURE,
+)
 from .coordinator import CandyHooverCoordinator
 
 SERVICE_START_PROGRAM = "start_program"
@@ -19,6 +25,7 @@ ATTR_PROGRAM = "program"
 ATTR_PROGRAM_CODE = "program_code"
 ATTR_TEMPERATURE = "temperature"
 ATTR_SPIN_SPEED = "spin_speed"
+ATTR_SOIL_LEVEL = "soil_level"
 ATTR_DELAY = "delay"
 
 START_PROGRAM_SCHEMA = probatio.Schema(
@@ -35,6 +42,9 @@ START_PROGRAM_SCHEMA = probatio.Schema(
             probatio.Coerce(int),
             probatio.Range(min=0, max=MAX_SPIN_SPEED),
             probatio.MultipleOf(commands.SPIN_STEP_RPM),
+        ),
+        probatio.Optional(ATTR_SOIL_LEVEL): probatio.All(
+            probatio.Coerce(int), probatio.Range(min=0, max=MAX_SOIL_LEVEL)
         ),
         probatio.Optional(ATTR_DELAY, default=0): probatio.All(
             probatio.Coerce(int),
@@ -81,6 +91,7 @@ async def _async_start_program(call: ServiceCall) -> None:
             temperature=call.data[ATTR_TEMPERATURE],
             spin_speed=call.data[ATTR_SPIN_SPEED],
             delay=call.data[ATTR_DELAY],
+            soil_level=call.data.get(ATTR_SOIL_LEVEL),
         )
     )
 

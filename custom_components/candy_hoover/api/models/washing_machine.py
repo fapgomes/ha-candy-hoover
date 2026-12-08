@@ -51,6 +51,10 @@ class WashingMachineStatus:
     fill_percent: int | None
     remote_control: bool | None
     error_code: str | None
+    soil_level: int | None
+    # None on a machine without tanks that dose by themselves.
+    detergent_auto_dosing: bool | None
+    softener_auto_dosing: bool | None
 
 
 def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
@@ -69,4 +73,7 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
         fill_percent=opt_int(data, "FillR"),
         remote_control=flag(data, "WiFiStatus"),
         error_code=opt_str(data, "Err"),
+        soil_level=opt_int(data, "SLevel"),
+        detergent_auto_dosing=flag(data, "Det"),
+        softener_auto_dosing=flag(data, "Soft"),
     )

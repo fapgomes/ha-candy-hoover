@@ -122,5 +122,6 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
                 temperature=settings.temperature,
                 spin_speed=settings.spin_speed,
                 delay=settings.delay,
+                soil_level=program.soil_level,
             )
         )

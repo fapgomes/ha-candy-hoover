@@ -17,6 +17,7 @@ from homeassistant.const import (
     CONF_NAME,
     REVOLUTIONS_PER_MINUTE,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -48,6 +49,7 @@ from .const import (
     CONF_KEY,
     CONF_PROGRAMS,
     DOMAIN,
+    MAX_SOIL_LEVEL,
     MAX_SPIN_SPEED,
     MAX_TEMPERATURE,
 )
@@ -82,6 +84,10 @@ PROGRAM_SCHEMA = probatio.Schema(
             max=MAX_SPIN_SPEED,
             step=SPIN_STEP_RPM,
             unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        ),
+        probatio.Optional("soil_level"): _whole_number(max=MAX_SOIL_LEVEL, step=1),
+        probatio.Optional("duration"): _whole_number(
+            step=1, unit_of_measurement=UnitOfTime.MINUTES
         ),
     }
 )
@@ -352,6 +358,10 @@ class CandyHooverOptionsFlow(OptionsFlowWithReload):
             "program_code": status.program_code,
             "temperature": status.temperature,
             "spin_speed": status.spin_speed,
+            "soil_level": status.soil_level,
+            # An idle machine reports the duration of the program selected on
+            # it as its remaining time; 0 is no duration at all.
+            "duration": status.remaining_minutes or None,
         }
         return {key: value for key, value in reported.items() if value is not None}
 
@@ -383,12 +393,18 @@ def _validated(
         errors["spin_speed"] = "spin_speed_step"
     if errors:
         return None, errors
-    code = user_input.get("program_code")
+
+    def optional(key: str) -> int | None:
+        value = user_input.get(key)
+        return None if value is None else int(value)
+
     program = Program(
         name=name,
         program=int(user_input["program"]),
-        program_code=None if code is None else int(code),
+        program_code=optional("program_code"),
         temperature=int(user_input["temperature"]),
         spin_speed=spin_speed,
+        soil_level=optional("soil_level"),
+        duration=optional("duration"),
     )
     return program, {}

@@ -45,6 +45,9 @@ def test_parse_running_washing_machine():
         fill_percent=50,
         remote_control=True,
         error_code="0",
+        soil_level=None,
+        detergent_auto_dosing=None,
+        softener_auto_dosing=None,
     )
 
 
@@ -178,3 +181,16 @@ def test_detect_every_appliance_type(name, expected):
 @pytest.mark.parametrize("key", list(STATUS_KEYS))
 def test_empty_status_never_raises(key):
     assert parse_status({key: {}}).machine_state is None
+
+
+def test_parse_auto_dosing():
+    doc = json.loads(WM)
+    doc["statusLavatrice"].update(Det="1", Soft="0")
+    status = parse_status(doc)
+    assert (status.detergent_auto_dosing, status.softener_auto_dosing) == (True, False)
+
+
+def test_parse_soil_level():
+    doc = json.loads(WM)
+    doc["statusLavatrice"]["SLevel"] = "2"
+    assert parse_status(doc).soil_level == 2

@@ -10,7 +10,8 @@ from custom_components.candy_hoover.button import BUTTONS, START
 from custom_components.candy_hoover.config_flow import PROGRAM_SCHEMA
 from custom_components.candy_hoover.number import NUMBERS
 from custom_components.candy_hoover.select import PROGRAM
-from custom_components.candy_hoover.sensor import SENSORS
+from custom_components.candy_hoover.sensor import PROGRAM_DURATION, SENSORS
+from custom_components.candy_hoover.switch import SWITCHES
 
 ROOT = Path(__file__).parents[1]
 INTEGRATION = ROOT / "custom_components" / "candy_hoover"
@@ -74,7 +75,9 @@ def test_control_names_are_translated():
     controls = [
         ("select", PROGRAM),
         ("button", START),
+        ("sensor", PROGRAM_DURATION),
         *(("number", description) for description in NUMBERS),
+        *(("switch", description) for description in SWITCHES),
         *(("button", d) for descriptions in BUTTONS.values() for d in descriptions),
     ]
     icons = load(INTEGRATION / "icons.json")["entity"]
