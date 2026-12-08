@@ -1,0 +1,19 @@
+"""Fixtures shared by the tests."""
+
+import pytest
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from custom_components.candy_hoover.api import client
+
+
+@pytest.fixture(autouse=True)
+def fast_client(monkeypatch):
+    """Remove the wait between requests and anything another test left behind."""
+    monkeypatch.setattr(client, "MIN_REQUEST_INTERVAL", 0.0)
+    client._GATES.clear()
+
+
+@pytest.fixture
+def session(hass, aioclient_mock):
+    """Return the Home Assistant HTTP session, answered by aioclient_mock."""
+    return async_get_clientsession(hass)
