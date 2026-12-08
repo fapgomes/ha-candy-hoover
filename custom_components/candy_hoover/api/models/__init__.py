@@ -7,13 +7,21 @@ from typing import Any
 
 from ..const import STATUS_KEYS, ApplianceType
 from ..errors import CandyHooverResponseError
-from . import washing_machine
+from . import dishwasher, oven, tumble_dryer, washing_machine
+from .dishwasher import DishwasherStatus
+from .oven import OvenStatus
+from .tumble_dryer import TumbleDryerStatus
 from .washing_machine import WashingMachineStatus
 
-type ApplianceStatus = WashingMachineStatus
+type ApplianceStatus = (
+    WashingMachineStatus | TumbleDryerStatus | OvenStatus | DishwasherStatus
+)
 
 _PARSERS: dict[ApplianceType, Callable[[Mapping[str, Any]], ApplianceStatus]] = {
     ApplianceType.WASHING_MACHINE: washing_machine.parse,
+    ApplianceType.TUMBLE_DRYER: tumble_dryer.parse,
+    ApplianceType.OVEN: oven.parse,
+    ApplianceType.DISHWASHER: dishwasher.parse,
 }
 
 
@@ -25,10 +33,7 @@ def detect_appliance_type(payload: Mapping[str, Any]) -> ApplianceType:
 def parse_status(payload: Mapping[str, Any]) -> ApplianceStatus:
     """Build the status model for a status response."""
     appliance_type, data = _status_object(payload)
-    parser = _PARSERS.get(appliance_type)
-    if parser is None:
-        raise CandyHooverResponseError(f"No parser for {appliance_type}")
-    return parser(data)
+    return _PARSERS[appliance_type](data)
 
 
 def _status_object(
