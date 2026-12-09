@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- Washing machine: **Add known programs** in **Configure**. Choose the model,
+  then tick the programs to save, with the values the manufacturer's app uses.
+  Six programs are known for one machine so far, a Hoover washer-dryer with
+  auto dosing: Total Care, Eco 20 °C, Delicates, Rinse, Drain + Spin and
+  Rapid 30 min. Names follow the language of Home Assistant.
+- **Soil level** selector on the device page, for programs saved with a soil
+  level. **Start** sends the level chosen there.
+- **Detergent tank empty** and **Softener tank empty** sensors, on machines
+  with dosing tanks.
+- **Start** warns first when the machine doses from a tank it reports as
+  empty, as the manufacturer's app does. Pressing it again within a minute
+  starts anyway.
+
+### Changed
+
+- The **Program duration** sensor is unknown once a soil level other than the
+  one the program was saved with is chosen, as the duration is then another.
+
 ## [0.5.0] - 2026-12-08
 
 The auto dosing command and the soil level are checked on a real washer-dryer.
