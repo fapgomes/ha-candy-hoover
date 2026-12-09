@@ -84,7 +84,7 @@ async def _async_start_program(call: ServiceCall) -> None:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="remote_control_off"
         )
-    await coordinator.async_send_command(
+    await coordinator.async_start_program(
         commands.start(
             call.data[ATTR_PROGRAM],
             call.data.get(ATTR_PROGRAM_CODE),

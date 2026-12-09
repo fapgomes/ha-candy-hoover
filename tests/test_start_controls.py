@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import aiohttp
 from homeassistant.core import State
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import pytest
 from pytest_homeassistant_custom_component.common import (
     mock_restore_cache_with_extra_data,
@@ -20,6 +20,7 @@ from . import (
     entity_id_of,
     load_fixture,
     make_entry,
+    obedient_washing_machine,
     setup_entry,
     state_of,
     washing_machine,
@@ -39,8 +40,7 @@ PROGRAMS = (ALL_IN_ONE, DRYING, RAPID)
 
 async def set_up(hass, aioclient_mock, programs=PROGRAMS, **changes):
     """Set up an idle washing machine with some saved programs."""
-    aioclient_mock.get(READ0, text=washing_machine(**({"MachMd": "1"} | changes)))
-    aioclient_mock.get(WRITE, text="")
+    obedient_washing_machine(aioclient_mock, **({"MachMd": "1"} | changes))
     entry = make_entry(options={"programs": list(programs)})
     await setup_entry(hass, entry)
     return entry
@@ -520,3 +520,98 @@ async def test_every_start_warns_anew(hass, aioclient_mock):
     with pytest.raises(ServiceValidationError):
         await press_start(hass, entry)
     assert writes(aioclient_mock) == [RAPID_START]
+
+
+async def deaf_machine(hass, aioclient_mock, **changes):
+    """Set up an idle machine that keeps reporting the program it had."""
+    aioclient_mock.get(READ0, text=washing_machine(**({"MachMd": "1"} | changes)))
+    aioclient_mock.get(WRITE, text="")
+    entry = make_entry(options={"programs": list(PROGRAMS)})
+    await setup_entry(hass, entry)
+    return entry
+
+
+CANCEL = "StSt=0&DelMd=0"
+
+
+async def test_start_is_cancelled_when_the_machine_reports_another_program(
+    hass, aioclient_mock
+):
+    # Seen on a real machine: it went on reporting the program it had, with
+    # the delay of that one, whatever it was sent.
+    entry = await deaf_machine(hass, aioclient_mock)
+    await choose(hass, entry, "Low dry heat")
+    with pytest.raises(HomeAssistantError) as raised:
+        await press_start(hass, entry)
+    assert raised.value.translation_key == "program_not_taken"
+    assert writes(aioclient_mock) == [
+        "StSt=1&DelVl=0&PrNm=13&PrCode=71&TmpTgt=0&SpdTgt=0",
+        CANCEL,
+    ]
+
+
+async def test_start_is_cancelled_when_only_the_code_is_another(hass, aioclient_mock):
+    entry = await deaf_machine(hass, aioclient_mock, Pr="13", PrCode="72")
+    await choose(hass, entry, "Low dry heat")
+    with pytest.raises(HomeAssistantError):
+        await press_start(hass, entry)
+    assert writes(aioclient_mock)[-1] == CANCEL
+
+
+async def test_start_of_the_program_the_machine_already_reports_stands(
+    hass, aioclient_mock
+):
+    # The sample machine reports program 11 with code 135, as All in one.
+    entry = await deaf_machine(hass, aioclient_mock)
+    await choose(hass, entry, "All in one 59'")
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [
+        "StSt=1&DelVl=0&PrNm=11&PrCode=135&TmpTgt=40&SpdTgt=8"
+    ]
+
+
+async def test_program_saved_without_a_code_is_checked_by_its_number(
+    hass, aioclient_mock
+):
+    entry = await deaf_machine(hass, aioclient_mock, Pr="5", PrCode="77")
+    await choose(hass, entry, "Rapid 30'")
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [RAPID_START]
+
+
+@pytest.mark.parametrize(("late", "taken"), [(3, True), (30, False)])
+async def test_machine_is_given_some_time_to_report_the_program(
+    hass, aioclient_mock, late, taken
+):
+    obedient_washing_machine(aioclient_mock, late=late, MachMd="1")
+    entry = make_entry(options={"programs": list(PROGRAMS)})
+    await setup_entry(hass, entry)
+    await choose(hass, entry, "Low dry heat")
+    if taken:
+        await press_start(hass, entry)
+    else:
+        with pytest.raises(HomeAssistantError):
+            await press_start(hass, entry)
+    assert (CANCEL in writes(aioclient_mock)) is not taken
+
+
+async def test_machine_that_reports_no_code_is_checked_by_the_number(
+    hass, aioclient_mock
+):
+    # Some machines report a code of 0 for every program.
+    entry = await deaf_machine(hass, aioclient_mock, Pr="13", PrCode="0")
+    await choose(hass, entry, "Low dry heat")
+    await press_start(hass, entry)
+    assert CANCEL not in writes(aioclient_mock)
+
+
+async def test_start_that_cannot_be_cancelled_says_so(hass, aioclient_mock):
+    entry = await deaf_machine(hass, aioclient_mock)
+    await choose(hass, entry, "Low dry heat")
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(READ0, text=washing_machine(MachMd="1"))
+    aioclient_mock.get(f"{WRITE}?encrypted=0&Write=1&StSt=0&DelMd=0", status=500)
+    aioclient_mock.get(WRITE, text="")
+    with pytest.raises(HomeAssistantError) as raised:
+        await press_start(hass, entry)
+    assert raised.value.translation_key == "program_not_taken_nor_cancelled"

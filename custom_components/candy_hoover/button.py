@@ -137,7 +137,7 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=warning
             )
-        await self.coordinator.async_send_command(
+        await self.coordinator.async_start_program(
             start(
                 program.program,
                 program.program_code,

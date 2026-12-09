@@ -97,7 +97,7 @@ Washing machine:
 | Spin speed (rpm) | Number | Spin speed the chosen program is started with |
 | Soil level | Select | Light, normal or heavy, for a chosen program that was saved with a soil level; unavailable for the others |
 | Start delay | Number | Hours to wait before the program starts, in steps of half an hour |
-| Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen. Warns first when a tank the machine doses from is empty |
+| Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen. Warns first when a tank the machine doses from is empty, and cancels the start if the machine does not confirm the program |
 | Detergent tank empty, Softener tank empty | Binary sensors | On machines with dosing tanks: on when the machine reports the tank as used up |
 | Detergent auto dosing, Softener auto dosing | Switches (configuration) | On machines with dosing tanks: whether the machine doses from each tank. A setting of the machine, kept for every program that follows |
 | Pause | Button | Available while a program is running |
@@ -209,6 +209,12 @@ When the machine doses from a tank that it reports as empty, **Start** does not
 start at once: it shows a warning, as the manufacturer's app does. Refill the
 tank or switch its auto dosing off, or press **Start** again within a minute to
 start anyway.
+
+After a start, Home Assistant reads the machine again to see that it reports
+the program it was sent. If after some fifteen seconds it still reports another
+one, the start is cancelled and an error says so: a machine was seen to go on
+with the program it had, whatever it was sent. The same goes for the
+`candy_hoover.start_program` action.
 
 ## For dashboards
 

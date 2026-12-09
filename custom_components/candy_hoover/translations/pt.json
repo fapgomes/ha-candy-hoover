@@ -341,6 +341,12 @@
     "not_supported": {
       "message": "Só as máquinas de lavar roupa podem ser iniciadas a partir do Home Assistant."
     },
+    "program_not_taken": {
+      "message": "A máquina não confirmou o programa que lhe foi enviado, por isso o arranque foi cancelado. Verifique na máquina ou na app do fabricante o que está selecionado."
+    },
+    "program_not_taken_nor_cancelled": {
+      "message": "A máquina não confirmou o programa que lhe foi enviado e não foi possível cancelar o arranque. Verifique na máquina o que ela está a fazer."
+    },
     "remote_control_off": {
       "message": "O controlo remoto está desligado na máquina. Rode o seletor para a posição de controlo remoto e tente de novo."
     },

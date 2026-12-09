@@ -341,6 +341,12 @@
     "not_supported": {
       "message": "Only washing machines can be started from Home Assistant."
     },
+    "program_not_taken": {
+      "message": "The machine did not confirm the program it was sent, so the start was cancelled. Check on the machine or in the manufacturer's app what it has selected."
+    },
+    "program_not_taken_nor_cancelled": {
+      "message": "The machine did not confirm the program it was sent, and the start could not be cancelled. Check on the machine what it is doing."
+    },
     "remote_control_off": {
       "message": "Remote control is off on the machine. Turn its dial to the remote control position and try again."
     },

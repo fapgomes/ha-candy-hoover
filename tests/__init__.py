@@ -8,6 +8,9 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMockResponse,
+)
 
 from custom_components.candy_hoover.api.const import ApplianceType, Encryption
 from custom_components.candy_hoover.const import (
@@ -60,6 +63,41 @@ def washing_machine(**changes: str) -> str:
     doc = json.loads(load_fixture("washing_machine.json"))
     doc["statusLavatrice"].update(changes)
     return json.dumps(doc)
+
+
+def obedient_washing_machine(
+    aioclient_mock,
+    late: int = 0,
+    fixture: str = "washing_machine.json",
+    **changes: str,
+) -> None:
+    """Mock a washing machine that reports the program it is sent.
+
+    A real one does, and a start is only held to have worked once it does.
+    With late, that many readings after a start still report the old program.
+    """
+    status = json.loads(load_fixture(fixture))["statusLavatrice"]
+    status.update(changes)
+    coming: list[dict[str, str]] = []
+
+    async def read(method, url, data):
+        if coming:
+            status.update(coming.pop(0))
+        return AiohttpClientMockResponse(
+            method, url, text=json.dumps({"statusLavatrice": status})
+        )
+
+    async def write(method, url, data):
+        sent = url.query
+        if sent.get("StSt") == "1" and "PrNm" in sent:
+            taken = {"Pr": sent["PrNm"]}
+            if "PrCode" in sent:
+                taken["PrCode"] = sent["PrCode"]
+            coming[:] = [{}] * late + [taken]
+        return AiohttpClientMockResponse(method, url, text="")
+
+    aioclient_mock.get(READ0, side_effect=read)
+    aioclient_mock.get(WRITE, side_effect=write)
 
 
 def make_entry(

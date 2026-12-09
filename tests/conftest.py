@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from custom_components.candy_hoover import coordinator
 from custom_components.candy_hoover.api import client
 
 
@@ -18,6 +19,7 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 def fast_client(monkeypatch):
     """Remove the wait between requests and anything another test left behind."""
     monkeypatch.setattr(client, "MIN_REQUEST_INTERVAL", 0.0)
+    monkeypatch.setattr(coordinator, "START_CHECK_INTERVAL", 0.0)
     client._GATES.clear()
 
 

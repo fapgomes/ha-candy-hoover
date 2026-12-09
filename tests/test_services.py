@@ -9,7 +9,14 @@ import pytest
 from custom_components.candy_hoover.api.const import ApplianceType
 from custom_components.candy_hoover.const import DOMAIN
 
-from . import READ0, WRITE, load_fixture, make_entry, setup_entry
+from . import (
+    READ0,
+    WRITE,
+    load_fixture,
+    make_entry,
+    obedient_washing_machine,
+    setup_entry,
+)
 
 
 def device_id_of(hass, entry):
@@ -23,8 +30,11 @@ async def start_machine(
     fixture="washing_machine.json",
     appliance_type=ApplianceType.WASHING_MACHINE,
 ):
-    aioclient_mock.get(READ0, text=load_fixture(fixture))
-    aioclient_mock.get(WRITE, text="")
+    if appliance_type == ApplianceType.WASHING_MACHINE:
+        obedient_washing_machine(aioclient_mock, fixture=fixture)
+    else:
+        aioclient_mock.get(READ0, text=load_fixture(fixture))
+        aioclient_mock.get(WRITE, text="")
     entry = make_entry(appliance_type)
     await setup_entry(hass, entry)
     return device_id_of(hass, entry)
@@ -171,3 +181,20 @@ async def test_start_program_after_the_appliance_stopped_answering(hass, aioclie
         await call(hass, device_id=device_id_of(hass, entry), **WASH)
     assert raised.value.translation_key == "appliance_unavailable"
     assert writes(aioclient_mock) == []
+
+
+async def test_start_program_is_cancelled_when_the_machine_reports_another(
+    hass, aioclient_mock
+):
+    aioclient_mock.get(READ0, text=load_fixture("washing_machine.json"))
+    aioclient_mock.get(WRITE, text="")
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    with pytest.raises(HomeAssistantError) as raised:
+        await call(hass, device_id=device_id_of(hass, entry), **(WASH | {"program": 12}))
+    assert raised.value.translation_key == "program_not_taken"
+    assert writes(aioclient_mock) == [
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=0&PrNm=12&PrCode=135"
+        "&TmpTgt=40&SpdTgt=8",
+        f"{WRITE}?encrypted=0&Write=1&StSt=0&DelMd=0",
+    ]
