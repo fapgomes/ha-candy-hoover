@@ -169,6 +169,7 @@ program you expected.
 | Rapid 30 min | 13 | 71 | 30 °C | 1000 rpm | | 30 min |
 | Wool | 6 | 5 | 30 °C | 800 rpm | | 48 min |
 | Whites | 7 | 65 | 60 °C | 1000 rpm | 3 | 174 min |
+| Eco Cottons | 8 | 2 | 40 °C | 1400 rpm | 3 | 316 min |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 
