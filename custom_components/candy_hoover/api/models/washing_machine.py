@@ -104,6 +104,24 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
     )
 
 
+def is_keep_fresh(
+    program: int | None,
+    program_code: int | None,
+    temperature: int | None,
+    spin: int | None,
+) -> bool:
+    """Return whether these are the numbers and values of Keep Fresh.
+
+    The numbers of a program belong to a model, so one that heats or spins is
+    taken for a wash program of another model.
+    """
+    return (
+        (program, program_code) == KEEP_FRESH_PROGRAM
+        and temperature == 0
+        and spin == 0
+    )
+
+
 def _keeps_fresh(
     machine_state: MachineState | None,
     program: int | None,
@@ -114,14 +132,10 @@ def _keeps_fresh(
     """Return whether the machine is keeping finished laundry fresh.
 
     The machine reports that as a running program in its last rinse, with a
-    minute left for as long as it goes on, which is until it is stopped. The
-    numbers of a program belong to a model, so one that heats or spins is
-    taken for a wash program of another model. A recipe of the app is told
-    apart by the caller: it leaves the numbers of the program before it.
+    minute left for as long as it goes on, which is until it is stopped. A
+    recipe of the app is told apart by the caller: it leaves the numbers of
+    the program before it.
     """
-    return (
-        machine_state is MachineState.RUNNING
-        and (program, program_code) == KEEP_FRESH_PROGRAM
-        and temperature == 0
-        and spin == 0
+    return machine_state is MachineState.RUNNING and is_keep_fresh(
+        program, program_code, temperature, spin
     )

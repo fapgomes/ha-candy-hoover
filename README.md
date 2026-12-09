@@ -119,7 +119,11 @@ machine is stopped, and all that time the machine reports a running program in
 its last rinse with one minute left. The integration shows it as a state of its
 own instead, with the phase stopped and no remaining time, and only **Stop** is
 available. It is recognised by the program number and code read on a Hoover AXI
-10 kg, 15 and 41, and cannot be started from Home Assistant yet.
+10 kg, 15 and 41, and there is no button to start it from Home Assistant yet.
+A start of that program with a delay is refused: on that machine, after a
+delayed Keep Fresh was cancelled, every later start, from Home Assistant or
+from the manufacturer's app, armed that Keep Fresh again instead of the
+program sent, until the machine was switched off and on.
 
 Some programs of the manufacturer's app are not programs the machine has by
 number: the app sends the whole program, as a **recipe**. Those of the special

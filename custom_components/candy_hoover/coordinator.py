@@ -9,7 +9,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import commands
@@ -17,6 +17,7 @@ from .api.client import CandyHooverClient
 from .api.const import ApplianceType
 from .api.errors import CandyHooverError
 from .api.models import ApplianceStatus, detect_appliance_type, parse_status
+from .api.models.washing_machine import is_keep_fresh
 from .const import CONF_APPLIANCE_TYPE, DOMAIN, UPDATE_INTERVAL
 from .programs import StartSettings, saved_programs
 
@@ -89,6 +90,7 @@ class CandyHooverCoordinator(DataUpdateCoordinator[ApplianceStatus]):
         sent. What it reports after a start is the only way to tell, so the
         start is cancelled unless it comes to report the program sent.
         """
+        self.check_start(params)
         await self.async_send_command(params)
         for _ in range(START_CHECKS):
             if self._reports(params):
@@ -107,6 +109,20 @@ class CandyHooverCoordinator(DataUpdateCoordinator[ApplianceStatus]):
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="program_not_taken"
         )
+
+    def check_start(self, params: Mapping[str, int]) -> None:
+        """Refuse a start that is known to leave a machine out of order.
+
+        After a delayed Keep Fresh was cancelled, a machine took no other
+        program, from Home Assistant or from its own app, until it was
+        switched off and on: every start armed that Keep Fresh again.
+        """
+        if params["DelVl"] and is_keep_fresh(
+            params["PrNm"], params.get("PrCode"), params["TmpTgt"], params["SpdTgt"]
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="keep_fresh_with_delay"
+            )
 
     def _reports(self, params: Mapping[str, int]) -> bool:
         """Return whether the last reading shows the program of a start command.

@@ -615,3 +615,59 @@ async def test_start_that_cannot_be_cancelled_says_so(hass, aioclient_mock):
     with pytest.raises(HomeAssistantError) as raised:
         await press_start(hass, entry)
     assert raised.value.translation_key == "program_not_taken_nor_cancelled"
+
+
+# The Keep Fresh of the Hoover AXI 10 kg, saved as any other program.
+KEEP_FRESH = {
+    "name": "Keep Fresh",
+    "program": 15,
+    "program_code": 41,
+    "temperature": 0,
+    "spin_speed": 0,
+}
+KEEP_FRESH_START = "PrNm=15&PrCode=41&TmpTgt=0&SpdTgt=0"
+
+
+async def test_keep_fresh_is_not_started_with_a_delay(hass, aioclient_mock):
+    # Seen on a real machine: after a delayed Keep Fresh was cancelled, it
+    # took no other program until it was switched off and on.
+    entry = await set_up(hass, aioclient_mock, programs=[KEEP_FRESH])
+    await set_number(hass, entry, "start_delay", 1)
+    with pytest.raises(ServiceValidationError) as raised:
+        await press_start(hass, entry)
+    assert raised.value.translation_key == "keep_fresh_with_delay"
+    assert writes(aioclient_mock) == []
+
+
+async def test_keep_fresh_is_started_without_a_delay(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock, programs=[KEEP_FRESH])
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [f"StSt=1&DelVl=0&{KEEP_FRESH_START}"]
+
+
+async def test_delay_is_refused_before_any_warning_of_an_empty_tank(
+    hass, aioclient_mock
+):
+    entry = await set_up(
+        hass, aioclient_mock, programs=[KEEP_FRESH], Det="1", DetWarn="1"
+    )
+    await set_number(hass, entry, "start_delay", 1)
+    for _ in range(2):
+        with pytest.raises(ServiceValidationError) as raised:
+            await press_start(hass, entry)
+        assert raised.value.translation_key == "keep_fresh_with_delay"
+    assert writes(aioclient_mock) == []
+
+
+async def test_wash_program_with_the_numbers_of_keep_fresh_takes_a_delay(
+    hass, aioclient_mock
+):
+    # The numbers of a program belong to a model: one that heats is a wash
+    # program of another machine.
+    warm = KEEP_FRESH | {"name": "Warm", "temperature": 40, "spin_speed": 800}
+    entry = await set_up(hass, aioclient_mock, programs=[warm])
+    await set_number(hass, entry, "start_delay", 1)
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [
+        "StSt=1&DelVl=2&PrNm=15&PrCode=41&TmpTgt=40&SpdTgt=8"
+    ]

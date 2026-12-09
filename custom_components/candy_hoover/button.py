@@ -129,6 +129,16 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
         settings = self.coordinator.start_settings
         program = settings.program
         assert program is not None
+        params = start(
+            program.program,
+            program.program_code,
+            temperature=settings.temperature,
+            spin_speed=settings.spin_speed,
+            delay=settings.delay,
+            soil_level=settings.soil_level,
+        )
+        # Before any warning: confirming one would not make this start sound.
+        self.coordinator.check_start(params)
         warning = self._warning()
         now = dt_util.utcnow()
         warned_at, self._warned_at = self._warned_at, None
@@ -137,16 +147,7 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=warning
             )
-        await self.coordinator.async_start_program(
-            start(
-                program.program,
-                program.program_code,
-                temperature=settings.temperature,
-                spin_speed=settings.spin_speed,
-                delay=settings.delay,
-                soil_level=settings.soil_level,
-            )
-        )
+        await self.coordinator.async_start_program(params)
 
     def _warning(self) -> str | None:
         """Return what there is to warn of before starting, if anything."""

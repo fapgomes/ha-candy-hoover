@@ -198,3 +198,17 @@ async def test_start_program_is_cancelled_when_the_machine_reports_another(
         "&TmpTgt=40&SpdTgt=8",
         f"{WRITE}?encrypted=0&Write=1&StSt=0&DelMd=0",
     ]
+
+
+async def test_start_program_refuses_keep_fresh_with_a_delay(hass, aioclient_mock):
+    device_id = await start_machine(hass, aioclient_mock)
+    keep_fresh = {"program": 15, "program_code": 41, "temperature": 0, "spin_speed": 0}
+    with pytest.raises(ServiceValidationError) as raised:
+        await call(hass, device_id=device_id, delay=60, **keep_fresh)
+    assert raised.value.translation_key == "keep_fresh_with_delay"
+    assert writes(aioclient_mock) == []
+    await call(hass, device_id=device_id, **keep_fresh)
+    assert writes(aioclient_mock) == [
+        f"{WRITE}?encrypted=0&Write=1&StSt=1&DelVl=0&PrNm=15&PrCode=41"
+        "&TmpTgt=0&SpdTgt=0"
+    ]

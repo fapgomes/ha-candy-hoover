@@ -341,6 +341,9 @@
     "entry_not_loaded": {
       "message": "O aparelho não está configurado neste momento. Recarregue a entrada e tente de novo."
     },
+    "keep_fresh_with_delay": {
+      "message": "O Keep Fresh não pode ser iniciado com atraso: depois de um ser cancelado, uma máquina deixou de aceitar outros programas até ser desligada e ligada. Ponha o atraso de início a 0."
+    },
     "not_supported": {
       "message": "Só as máquinas de lavar roupa podem ser iniciadas a partir do Home Assistant."
     },

@@ -341,6 +341,9 @@
     "entry_not_loaded": {
       "message": "The appliance is not set up at the moment. Reload its entry and try again."
     },
+    "keep_fresh_with_delay": {
+      "message": "Keep Fresh cannot be started with a delay: after one was cancelled, a machine took no other program until it was switched off and on. Set the start delay to 0."
+    },
     "not_supported": {
       "message": "Only washing machines can be started from Home Assistant."
     },
