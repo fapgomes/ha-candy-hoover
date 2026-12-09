@@ -261,7 +261,8 @@ class CandyHooverRemainingTimeSensor(CandyHooverSensor, RestoreEntity):
         """Work out the total from this reading and the one before it."""
         previous, self._previous = self._previous, status
         if status.machine_state in _WAITING:
-            self._total = status.remaining_minutes
+            # Nothing left is what a program without an end reports.
+            self._total = status.remaining_minutes or None
             return
         if status.machine_state not in _IN_A_RUN:
             self._total = None

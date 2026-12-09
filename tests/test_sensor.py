@@ -311,6 +311,23 @@ async def test_delayed_start_tells_how_long_the_program_will_take(
     assert state_of(hass, entry, "sensor", "remaining_time").state == "0"
 
 
+async def test_delayed_keep_fresh_has_no_total(hass, aioclient_mock):
+    # Read on a real machine: scheduled, it reports nothing left, as it has
+    # no end.
+    _, total = await total_minutes(
+        hass,
+        aioclient_mock,
+        MachMd="5",
+        Pr="15",
+        PrCode="41",
+        Temp="0",
+        SpinSp="0",
+        RemTime="0",
+        DelVal="418",
+    )
+    assert total is None
+
+
 @pytest.mark.parametrize(
     "changes",
     [
