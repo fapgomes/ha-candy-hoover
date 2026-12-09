@@ -149,7 +149,8 @@
         "rapid_14": "Rapid 14 min",
         "hygiene_60": "Hygiene 60 °C",
         "baby_clothes": "Baby Clothes",
-        "jeans": "Jeans"
+        "jeans": "Jeans",
+        "intensive_40": "Intensive 40 °C"
       }
     }
   },
@@ -217,7 +218,8 @@
               "rapid_14": "A complete, very quick cycle for lightly soiled cottons and mixed fabrics. Use about a fifth of the usual detergent.",
               "hygiene_60": "For cottons, at 60 °C, meant for the most stubborn stains.",
               "baby_clothes": "Washes all of a baby's clothes in one go at 60 °C, for a hygienic result even when they are heavily soiled.",
-              "jeans": "A thorough wash for sturdy fabrics such as denim, which spares the elasticity of their fibres."
+              "jeans": "A thorough wash for sturdy fabrics such as denim, which spares the elasticity of their fibres.",
+              "intensive_40": "For cottons: a thorough clean at 40 °C that is kind to fabrics and colours."
             }
           }
         }

@@ -177,6 +177,7 @@ program you expected.
 | Hygiene 60 °C | `hygiene_60` | 16 | 161 | 60 °C | 1000 rpm |  | 174 min | 6.5 kg |
 | Baby Clothes | `baby_clothes` | 17 | 43 | 60 °C | 1000 rpm | 2 | 136 min | 6.5 kg |
 | Jeans | `jeans` | 18 | 8 | 40 °C | 1000 rpm |  | 50 min |  |
+| Intensive 40 °C | `intensive_40` | 19 | 11 | 40 °C | 1000 rpm | 2 | 127 min | 6.5 kg |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 

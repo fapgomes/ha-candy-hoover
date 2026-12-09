@@ -213,6 +213,19 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         spin_speed=1000,
         duration=50,
     ),
+    # It has the code of Eco 20 °C, and takes as long: the number is what
+    # tells the two apart.
+    KnownProgram(
+        key="intensive_40",
+        name="Intensive 40 °C",
+        program=19,
+        program_code=11,
+        temperature=40,
+        spin_speed=1000,
+        soil_level=2,
+        duration=127,
+        load_capacity=6.5,
+    ),
 )
 
 KNOWN_MODELS: tuple[KnownModel, ...] = (
