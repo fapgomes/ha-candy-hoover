@@ -201,7 +201,8 @@
           "delayed_start_selection": "A escolher início diferido",
           "delayed_start_programmed": "Início diferido programado",
           "error": "Erro",
-          "finished": "Terminado"
+          "finished": "Terminado",
+          "keep_fresh": "Keep Fresh"
         }
       },
       "wash_phase": {

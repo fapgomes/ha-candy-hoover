@@ -80,7 +80,7 @@ Washing machine:
 
 | Entity | Kind | Notes |
 | --- | --- | --- |
-| State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished |
+| State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished, Keep Fresh |
 | Phase | Sensor | Prewash, wash, rinse, last rinse, spin, drying, steam and others |
 | Remaining time | Sensor | Minutes; 0 when no program is running |
 | Delayed start | Sensor | Minutes until the program starts; 0 when no delayed start is set |
@@ -110,6 +110,14 @@ On the device page, with a program just finished:
 ![The sensors of the washing machine on its device page](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-sensors.png)
 
 ![The auto dosing switches and the diagnostic entities on the device page](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-configuration-diagnostic.png)
+
+**Keep Fresh** is the function the manufacturer's app offers when a wash has
+finished, to keep the laundry fresh until it is taken out. It goes on until the
+machine is stopped, and all that time the machine reports a running program in
+its last rinse with one minute left. The integration shows it as a state of its
+own instead, with the phase stopped and no remaining time, and only **Stop** is
+available. It is recognised by the program number and code read on a Hoover AXI
+10 kg, 15 and 41, and cannot be started from Home Assistant yet.
 
 Tumble dryer, oven and dishwasher each have a **State** sensor.
 

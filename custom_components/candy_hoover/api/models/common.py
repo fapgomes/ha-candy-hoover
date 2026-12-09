@@ -20,6 +20,8 @@ class MachineState(StrEnum):
     DELAYED_START_PROGRAMMED = "delayed_start_programmed"
     ERROR = "error"
     FINISHED = "finished"
+    # Not a code of its own: a washing machine reports it as a running program.
+    KEEP_FRESH = "keep_fresh"
 
 
 MACHINE_STATE_CODES: dict[int, MachineState] = {

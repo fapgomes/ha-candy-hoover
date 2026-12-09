@@ -53,6 +53,51 @@ def test_parse_running_washing_machine():
     )
 
 
+# Read on a real machine while the function the app offers at the end of a
+# wash was running: it never ends by itself and always has a minute left.
+KEEP_FRESH = {
+    "MachMd": "2",
+    "Pr": "15",
+    "PrCode": "41",
+    "PrPh": "4",
+    "Temp": "0",
+    "SpinSp": "0",
+    "RemTime": "60",
+    "DelVal": "28",
+}
+
+
+def washing_machine_with(**changes):
+    doc = json.loads(WM)
+    doc["statusLavatrice"].update(changes)
+    return parse_status(doc)
+
+
+def test_keep_fresh_is_told_apart_from_a_running_program():
+    s = washing_machine_with(**KEEP_FRESH)
+    assert (s.machine_state, s.phase) == (MachineState.KEEP_FRESH, WashPhase.STOPPED)
+    assert (s.program, s.program_code) == (15, 41)
+
+
+@pytest.mark.parametrize(
+    ("changes", "state", "phase"),
+    [
+        # Stopped by hand, the machine goes idle and still names the program.
+        ({"MachMd": "1", "PrPh": "0"}, MachineState.IDLE, WashPhase.STOPPED),
+        ({"MachMd": "3"}, MachineState.PAUSED, WashPhase.LAST_RINSE),
+        ({"PrCode": "40"}, MachineState.RUNNING, WashPhase.LAST_RINSE),
+        ({"Pr": "14"}, MachineState.RUNNING, WashPhase.LAST_RINSE),
+        # The numbers were read on one model. On another they could belong to
+        # a wash program, which heats or spins.
+        ({"Temp": "30"}, MachineState.RUNNING, WashPhase.LAST_RINSE),
+        ({"SpinSp": "8"}, MachineState.RUNNING, WashPhase.LAST_RINSE),
+    ],
+)
+def test_keep_fresh_needs_every_sign_of_it(changes, state, phase):
+    s = washing_machine_with(**{**KEEP_FRESH, **changes})
+    assert (s.machine_state, s.phase) == (state, phase)
+
+
 def test_parse_prnm_variant_with_missing_optionals():
     s = parse_status(json.loads(load_fixture("washing_machine_prnm.json")))
     assert (s.machine_state, s.phase, s.program) == (

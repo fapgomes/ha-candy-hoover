@@ -35,6 +35,10 @@ class WashPhase(StrEnum):
 
 _PHASE_CODES: dict[int, WashPhase] = dict(enumerate(WashPhase))
 
+# The function the manufacturer's app offers when a wash has finished, to keep
+# the laundry fresh until it is taken out. Read on a Hoover AXI 10 kg.
+KEEP_FRESH_PROGRAM = (15, 41)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class WashingMachineStatus:
@@ -63,12 +67,20 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
     """Build a status from the statusLavatrice object."""
     spin = opt_int(data, "SpinSp")
     seconds = opt_int(data, "RemTime")
+    machine_state = from_code(MACHINE_STATE_CODES, data, "MachMd")
+    phase = from_code(_PHASE_CODES, data, "PrPh")
+    program = opt_int(data, "PrNm" if "PrNm" in data else "Pr")
+    program_code = opt_int(data, "PrCode")
+    temperature = opt_int(data, "Temp")
+    if _keeps_fresh(machine_state, program, program_code, temperature, spin):
+        machine_state = MachineState.KEEP_FRESH
+        phase = WashPhase.STOPPED
     return WashingMachineStatus(
-        machine_state=from_code(MACHINE_STATE_CODES, data, "MachMd"),
-        phase=from_code(_PHASE_CODES, data, "PrPh"),
-        program=opt_int(data, "PrNm" if "PrNm" in data else "Pr"),
-        program_code=opt_int(data, "PrCode"),
-        temperature=opt_int(data, "Temp"),
+        machine_state=machine_state,
+        phase=phase,
+        program=program,
+        program_code=program_code,
+        temperature=temperature,
         spin_speed=None if spin is None else spin * 100,
         remaining_minutes=None if seconds is None else round(seconds / 60),
         delay_minutes=opt_int(data, "DelVal"),
@@ -80,4 +92,26 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
         softener_auto_dosing=flag(data, "Soft"),
         detergent_tank_empty=flag(data, "DetWarn"),
         softener_tank_empty=flag(data, "SoftWarn"),
+    )
+
+
+def _keeps_fresh(
+    machine_state: MachineState | None,
+    program: int | None,
+    program_code: int | None,
+    temperature: int | None,
+    spin: int | None,
+) -> bool:
+    """Return whether the machine is keeping finished laundry fresh.
+
+    The machine reports that as a running program in its last rinse, with a
+    minute left for as long as it goes on, which is until it is stopped. The
+    numbers of a program belong to a model, so one that heats or spins is
+    taken for a wash program of another model.
+    """
+    return (
+        machine_state is MachineState.RUNNING
+        and (program, program_code) == KEEP_FRESH_PROGRAM
+        and temperature == 0
+        and spin == 0
     )

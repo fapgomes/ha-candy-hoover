@@ -201,7 +201,8 @@
           "delayed_start_selection": "Choosing delayed start",
           "delayed_start_programmed": "Delayed start set",
           "error": "Error",
-          "finished": "Finished"
+          "finished": "Finished",
+          "keep_fresh": "Keep Fresh"
         }
       },
       "wash_phase": {

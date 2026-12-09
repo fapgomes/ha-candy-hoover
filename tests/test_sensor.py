@@ -24,6 +24,24 @@ async def test_washing_machine_sensors(hass, aioclient_mock):
     assert (remaining.state, remaining.attributes["unit_of_measurement"]) == ("23", "min")
 
 
+async def test_keep_fresh_shows_as_its_own_state(hass, aioclient_mock):
+    doc = json.loads(WM)
+    doc["statusLavatrice"].update(
+        {"MachMd": "2", "Pr": "15", "PrCode": "41", "PrPh": "4", "Temp": "0"}
+        | {"SpinSp": "0", "RemTime": "60", "DelVal": "28"}
+    )
+    aioclient_mock.get(READ0, text=json.dumps(doc))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    state = state_of(hass, entry, "sensor", "state")
+    assert state.state == "keep_fresh"
+    assert "keep_fresh" in state.attributes["options"]
+    assert state_of(hass, entry, "sensor", "phase").state == "stopped"
+    # The machine reports a minute left for as long as the function runs.
+    assert state_of(hass, entry, "sensor", "remaining_time").state == "0"
+    assert state_of(hass, entry, "sensor", "delayed_start").state == "0"
+
+
 @pytest.mark.parametrize("changes", [{"MachMd": "1"}, {"MachMd": "7"}, {"MachMd": "5"}])
 async def test_remaining_time_is_zero_when_not_running(hass, aioclient_mock, changes):
     doc = json.loads(WM)

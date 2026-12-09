@@ -80,6 +80,30 @@ async def test_button_is_unavailable_when_its_command_does_not_apply(
     assert not [c for c in aioclient_mock.mock_calls if "http-write" in str(c[1])]
 
 
+KEEP_FRESH = {
+    "MachMd": "2",
+    "Pr": "15",
+    "PrCode": "41",
+    "PrPh": "4",
+    "Temp": "0",
+    "SpinSp": "0",
+    "RemTime": "60",
+}
+
+
+async def test_keep_fresh_can_only_be_stopped(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=machine(**KEEP_FRESH))
+    aioclient_mock.get(WRITE, text="")
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "button", "pause").state == "unavailable"
+    assert state_of(hass, entry, "button", "resume").state == "unavailable"
+    assert state_of(hass, entry, "button", "start").state == "unavailable"
+    await press(hass, entry, "stop")
+    urls = [str(call[1]) for call in aioclient_mock.mock_calls]
+    assert urls[-2:] == [f"{WRITE}?encrypted=0&Write=1&StSt=0&DelMd=0", READ0]
+
+
 async def test_failed_command_raises(hass, aioclient_mock):
     aioclient_mock.get(READ0, text=machine(MachMd="2"))
     aioclient_mock.get(WRITE, status=500, text="")
