@@ -12,15 +12,16 @@ involved.
 
 | Appliance | What you get |
 | --- | --- |
-| Washing machine or washer-dryer | State, phase, remaining time, delayed start, program, temperature, spin speed, program code and error code, a remote control indicator, a selector of your saved programs with their temperature, spin speed and start delay, buttons to start, pause, resume and stop, and an action to start a program |
+| Washing machine or washer-dryer | State, phase, remaining time, delayed start, program, temperature, spin speed, program code and error code, a remote control indicator, a selector of your saved programs with their temperature, spin speed, soil level and start delay, a list of known programs to save without typing them in, buttons to start, pause, resume and stop, an action to start a program and, on machines with dosing tanks, auto dosing switches and empty tank warnings |
 | Tumble dryer | State |
 | Oven | State |
 | Dishwasher | State |
 
-Reading, stopping, starting a program with a delay, the soil level and the auto
-dosing switches are checked on one real washer-dryer. **Pause and resume are not yet checked on real hardware, and other
-models may take the start command in a different form.** If your machine does
-not do what you asked, please report it in an issue with the diagnostics.
+Reading, stopping, starting a program with a delay, the soil level, the auto
+dosing switches and the detergent tank warning are checked on one real
+washer-dryer. **Pause and resume are not yet checked on real hardware, and
+other models may take the start command in a different form.** If your machine
+does not do what you asked, please report it in an issue with the diagnostics.
 
 The appliance has to answer on its local HTTP interface, at
 `http://<address>/http-read.json?encrypted=1`. Appliances that do not answer
