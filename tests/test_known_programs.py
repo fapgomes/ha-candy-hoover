@@ -41,7 +41,8 @@ RINSE = saved("Rinse", 3, 35, 0, 1000, None, 28)
 DRAIN_SPIN = saved("Drain + Spin", 4, 129, 0, 1000, None, 10)
 RAPID_30 = saved("Rapid 30 min", 13, 71, 30, 1000, None, 30)
 WOOL = saved("Wool", 6, 5, 30, 800, None, 48)
-EVERY = [TOTAL_CARE, ECO_20, DELICATES, RINSE, DRAIN_SPIN, RAPID_30, WOOL]
+WHITES = saved("Whites", 7, 65, 60, 1000, 3, 174)
+EVERY = [TOTAL_CARE, ECO_20, DELICATES, RINSE, DRAIN_SPIN, RAPID_30, WOOL, WHITES]
 EVERY_KEY = [
     "total_care",
     "eco_20",
@@ -50,6 +51,7 @@ EVERY_KEY = [
     "drain_spin",
     "rapid_30",
     "wool",
+    "whites",
 ]
 
 
@@ -110,7 +112,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
     await submit(
         hass,
         await programs_of(hass, entry),
-        programs=["delicates", "rinse", "drain_spin", "rapid_30", "wool"],
+        programs=["delicates", "rinse", "drain_spin", "rapid_30", "wool", "whites"],
     )
     assert [program["name"] for program in entry.options["programs"]] == [
         "Delicados",
@@ -118,6 +120,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
         "Descarga + Centrifugação",
         "Rápido 30 min.",
         "Lã",
+        "Brancos",
     ]
     # Only the name changes with the language.
     assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
@@ -152,6 +155,7 @@ async def test_a_program_that_is_already_saved_is_not_offered(
         "drain_spin",
         "rapid_30",
         "wool",
+        "whites",
     ]
 
 
