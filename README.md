@@ -167,8 +167,9 @@ program you expected.
 | Rinse | 3 | 35 | | 1000 rpm | | 28 min |
 | Drain + Spin | 4 | 129 | | 1000 rpm | | 10 min |
 | Rapid 30 min | 13 | 71 | 30 °C | 1000 rpm | | 30 min |
+| Wool | 6 | 5 | 30 °C | 800 rpm | | 48 min |
 
-![The six known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
+![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 
 If your model is not in the list, add your programs one by one as described
 above. To have them included here, open an issue with the model and the values
