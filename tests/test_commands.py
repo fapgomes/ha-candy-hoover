@@ -11,7 +11,7 @@ from custom_components.candy_hoover.api.commands import (
 
 def test_start_sends_the_form_a_real_machine_accepted():
     # This exact sequence programmed a delayed start of program 11 at 40 °C and
-    # 800 rpm on a real washer-dryer. Program and delay under their status
+    # 800 rpm on a real washing machine. Program and delay under their status
     # names (Pr, DelVal) were ignored by it: it started the selected program.
     params = start(11, 135, temperature=40, spin_speed=800, delay=60)
     assert list(params.items()) == [

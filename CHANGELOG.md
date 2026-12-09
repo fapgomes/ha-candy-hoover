@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Washing machine: **Add known programs** in **Configure**. Choose the model,
   then tick the programs to save, with the values the manufacturer's app uses.
-  Six programs are known for one machine so far, a Hoover washer-dryer with
+  Six programs are known for one machine so far, a Hoover washing machine with
   auto dosing: Total Care, Eco 20 °C, Delicates, Rinse, Drain + Spin and
   Rapid 30 min. Names follow the language of Home Assistant.
 - **Soil level** selector on the device page, for programs saved with a soil
@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0] - 2026-12-08
 
-The auto dosing command and the soil level are checked on a real washer-dryer.
+The auto dosing command and the soil level are checked on a real washing
+machine.
 
 ### Added
 
@@ -92,7 +93,7 @@ A start with no delay is not yet checked on a real machine.
 ## [0.3.0] - 2026-12-08
 
 Stopping a program and starting one after a delay are now checked on a real
-washer-dryer. Pause, resume and a start with no delay are not yet.
+washing machine. Pause, resume and a start with no delay are not yet.
 
 ### Added
 
@@ -118,7 +119,7 @@ washer-dryer. Pause, resume and a start with no delay are not yet.
 
 - The `start_program` action started the program selected on the dial of the
   machine at once, ignoring the program and the delay it was given. The command
-  now goes in the form a real washer-dryer accepts.
+  now goes in the form a real washing machine accepts.
 - The Delayed start sensor showed a value that kept counting down while no
   delayed start was set. It now shows 0.
 - The temperature is shown in whole degrees.
