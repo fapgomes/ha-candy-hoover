@@ -199,7 +199,22 @@
             "name": "Capacidade de carga"
           },
           "description": {
-            "name": "Descrição"
+            "name": "Descrição",
+            "state": {
+              "total_care": "Lava em conjunto peças de cores e tecidos diferentes, a 30 °C, preservando o seu aspeto e a sua textura.",
+              "eco_20": "Lava em conjunto algodões, sintéticos e tecidos mistos de cores diferentes a apenas 20 °C, mesmo com o tambor cheio.",
+              "delicates": "Para tecidos delicados. O tambor alterna movimentos suaves com pausas e é usada mais água.",
+              "rinse": "Três enxaguamentos com uma centrifugação intermédia, para qualquer tecido, por exemplo depois de lavar à mão. A centrifugação pode ser reduzida ou retirada.",
+              "drain_spin": "Escoa a água e centrifuga à velocidade máxima. A centrifugação pode ser reduzida, ou retirada para apenas escoar.",
+              "rapid_30": "Ciclo rápido completo para algodões pouco sujos e tecidos mistos. Use cerca de um quinto da dose habitual de detergente.",
+              "wool": "Lavagem suave, próxima de uma lavagem à mão, para lãs e outras peças delicadas cuja etiqueta permita a lavagem à máquina.",
+              "whites": "A lavagem mais intensa para algodões, mesmo com o tambor cheio. A centrifugação final à velocidade máxima retira mais água e pode ser reduzida.",
+              "eco_cottons": "Para algodões com sujidade normal. O programa mais eficiente para algodões no consumo conjunto de energia e água.",
+              "all_in_one_59": "Um tambor cheio de algodões, sintéticos e tecidos mistos pouco sujos, a 40 °C ou menos, em 59 minutos.",
+              "rapid_44": "Ciclo curto para pouca roupa pouco suja. Reduza a dose de detergente.",
+              "rapid_14": "Ciclo completo muito rápido para algodões pouco sujos e tecidos mistos. Use cerca de um quinto da dose habitual de detergente.",
+              "hygiene_60": "Para algodões, a 60 °C, pensado para as nódoas mais difíceis."
+            }
           }
         }
       },

@@ -199,7 +199,22 @@
             "name": "Load capacity"
           },
           "description": {
-            "name": "Description"
+            "name": "Description",
+            "state": {
+              "total_care": "Washes garments of different colours and fabrics together at 30 °C, looking after their look and feel.",
+              "eco_20": "Washes cottons, synthetics and mixed fabrics of different colours together at only 20 °C, even with a full drum.",
+              "delicates": "For delicate fabrics. The drum alternates gentle movements with pauses, and more water is used.",
+              "rinse": "Three rinses with a spin in between, for any fabric, for example after washing by hand. The spin can be lowered or left out.",
+              "drain_spin": "Drains the water and spins at full speed. The spin can be lowered, or left out to drain only.",
+              "rapid_30": "A complete quick cycle for lightly soiled cottons and mixed fabrics. Use about a fifth of the usual detergent.",
+              "wool": "A gentle wash, close to a hand wash, for woollens and other delicate garments whose label allows machine washing.",
+              "whites": "The most thorough wash for cottons, even with a full drum. The final spin at full speed removes more water and can be lowered.",
+              "eco_cottons": "For normally soiled cottons. The most efficient program for cottons in energy and water taken together.",
+              "all_in_one_59": "A full drum of lightly soiled cottons, synthetics and mixed fabrics, at 40 °C or less, in 59 minutes.",
+              "rapid_44": "A short cycle for a small load of lightly soiled laundry. Use less detergent.",
+              "rapid_14": "A complete, very quick cycle for lightly soiled cottons and mixed fabrics. Use about a fifth of the usual detergent.",
+              "hygiene_60": "For cottons, at 60 °C, meant for the most stubborn stains."
+            }
           }
         }
       },

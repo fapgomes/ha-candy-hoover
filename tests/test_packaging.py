@@ -110,6 +110,19 @@ def test_what_the_program_selector_says_of_a_program_is_translated():
         assert all(attribute["name"] for attribute in attributes.values()), language
 
 
+def test_every_known_program_is_described():
+    keys = {program.key for model in KNOWN_MODELS for program in model.programs}
+    for language in ("en", "pt"):
+        texts = load(INTEGRATION / "translations" / f"{language}.json")["entity"][
+            "select"
+        ]["program"]["state_attributes"]["description"]["state"]
+        assert set(texts) == keys, language
+        for key, text in texts.items():
+            assert text.endswith("."), (language, key)
+            # The load a program takes belongs to a model, and is told apart.
+            assert "kg" not in text, (language, key)
+
+
 def test_soil_levels_are_translated():
     for language in ("en", "pt"):
         texts = load(INTEGRATION / "translations" / f"{language}.json")
