@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-09
+
+### Added
+
+- **App recipe** sensor (diagnostic): the identifier of a program the
+  manufacturer's app sent as a recipe, such as `D_4`, and unknown while there
+  is none. Some programs of that app, as those of the special care list of a
+  Hoover AXI 10 kg, are not programs the machine has by number: the app sends
+  the whole program. A recipe cannot be started from Home Assistant.
+
+### Changed
+
+- While a recipe is loaded, the **Program name**, **Temperature** and **Spin
+  speed** sensors are unknown. The machine goes on reporting the number, the
+  code and the values of the program it had before, which say nothing of what
+  the recipe does.
+
+### Fixed
+
+- **Start** and the `start_program` action refuse to start Keep Fresh with a
+  delay. On a Hoover AXI 10 kg, after a delayed Keep Fresh was cancelled,
+  every later start, from Home Assistant or from the manufacturer's app, armed
+  that Keep Fresh again instead of the program sent, until the machine was
+  switched off and on. Without a delay the program is sent as before.
+
 ## [0.7.0] - 2026-12-09
 
 Seventeen programs of the Hoover AXI 10 kg are known, a start is checked on
