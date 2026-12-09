@@ -172,6 +172,7 @@ program you expected.
 | Eco Cottons | 8 | 2 | 40 °C | 1400 rpm | 3 | 316 min |
 | All in one 59 min | 11 | 135 | 40 °C | 1000 rpm | | 59 min |
 | Rapid 44 min | 12 | 103 | 40 °C | 1000 rpm | | 44 min |
+| Rapid 14 min | 14 | 39 | 30 °C | 1000 rpm | | 14 min |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 

@@ -45,6 +45,7 @@ WHITES = saved("Whites", 7, 65, 60, 1000, 3, 174)
 ECO_COTTONS = saved("Eco Cottons", 8, 2, 40, 1400, 3, 316)
 ALL_IN_ONE_59 = saved("All in one 59 min", 11, 135, 40, 1000, None, 59)
 RAPID_44 = saved("Rapid 44 min", 12, 103, 40, 1000, None, 44)
+RAPID_14 = saved("Rapid 14 min", 14, 39, 30, 1000, None, 14)
 EVERY = [
     TOTAL_CARE,
     ECO_20,
@@ -57,6 +58,7 @@ EVERY = [
     ECO_COTTONS,
     ALL_IN_ONE_59,
     RAPID_44,
+    RAPID_14,
 ]
 EVERY_KEY = [
     "total_care",
@@ -70,6 +72,7 @@ EVERY_KEY = [
     "eco_cottons",
     "all_in_one_59",
     "rapid_44",
+    "rapid_14",
 ]
 
 
@@ -140,6 +143,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
             "eco_cottons",
             "all_in_one_59",
             "rapid_44",
+            "rapid_14",
         ],
     )
     assert [program["name"] for program in entry.options["programs"]] == [
@@ -152,6 +156,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
         "Eco Algodões",
         "All in one 59 min.",
         "Rápido 44 min.",
+        "Rápido 14 min.",
     ]
     # Only the name changes with the language.
     assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
@@ -190,6 +195,7 @@ async def test_a_program_that_is_already_saved_is_not_offered(
         "eco_cottons",
         "all_in_one_59",
         "rapid_44",
+        "rapid_14",
     ]
 
 
