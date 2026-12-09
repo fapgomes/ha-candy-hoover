@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -28,8 +28,10 @@ from .api.models.dishwasher import DishwasherState
 from .api.models.oven import OvenState
 from .api.models.washing_machine import WashingMachineStatus, WashPhase
 from .coordinator import CandyHooverConfigEntry
-from .entity import CandyHooverStartSettingEntity
-from .entity import CandyHooverEntity
+from .coordinator import CandyHooverCoordinator
+from .entity import CandyHooverEntity, CandyHooverStartSettingEntity
+from .known_programs import async_known_program_names, known_program_for
+from .programs import Program
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -143,6 +145,9 @@ PROGRAM_DURATION = SensorEntityDescription(
 )
 
 
+PROGRAM_NAME = SensorEntityDescription(key="program_name", translation_key="program_name")
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CandyHooverConfigEntry,
@@ -156,6 +161,11 @@ async def async_setup_entry(
     ]
     if coordinator.appliance_type == ApplianceType.WASHING_MACHINE:
         entities.append(CandyHooverProgramDurationSensor(coordinator, PROGRAM_DURATION))
+        entities.append(
+            CandyHooverProgramNameSensor(
+                coordinator, PROGRAM_NAME, await async_known_program_names(hass)
+            )
+        )
     async_add_entities(entities)
 
 
@@ -184,3 +194,71 @@ class CandyHooverProgramDurationSensor(CandyHooverStartSettingEntity, SensorEnti
     def native_value(self) -> int | None:
         """Return the minutes the chosen program was saved with."""
         return self.coordinator.start_settings.duration
+
+
+class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
+    """The name of the program the machine reports.
+
+    The machine only reports a number and a code. The name is the one its
+    owner saved that program under, or failing that the name of the known
+    program with those numbers.
+    """
+
+    def __init__(
+        self,
+        coordinator: CandyHooverCoordinator,
+        description: SensorEntityDescription,
+        known_names: Mapping[str, str],
+    ) -> None:
+        """Remember the names of the known programs, by key."""
+        super().__init__(coordinator, description)
+        self._known_names = known_names
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the name, or None for a program nobody named."""
+        status = self.coordinator.data
+        if status is None:
+            return None
+        if saved := self._saved(status):
+            return saved.name
+        if found := known_program_for(status.program, status.program_code):
+            return self._known_names[found[1].key]
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return which known program it is, for whoever shows more about it."""
+        status = self.coordinator.data
+        found = status and known_program_for(status.program, status.program_code)
+        model, known = found or (None, None)
+        return {
+            "known_program": known and known.key,
+            "known_model": model and model.key,
+        }
+
+    def _saved(self, status: WashingMachineStatus) -> Program | None:
+        """Return the saved program the machine reports.
+
+        Without a code the number has to do: a finished machine reports code
+        0, and a program may be saved without one. Among variants of one
+        program, the one saved with the temperature and the spin speed of the
+        machine comes first.
+        """
+        fitting = [
+            program
+            for program in self.coordinator.start_settings.programs.values()
+            if program.program == status.program
+            and (
+                not status.program_code
+                or program.program_code is None
+                or program.program_code == status.program_code
+            )
+        ]
+        with_its_values = [
+            program
+            for program in fitting
+            if (program.temperature, program.spin_speed)
+            == (status.temperature, status.spin_speed)
+        ]
+        return next(iter(with_its_values or fitting), None)

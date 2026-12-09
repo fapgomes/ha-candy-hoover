@@ -74,6 +74,9 @@
       },
       "program_duration": {
         "default": "mdi:timer-outline"
+      },
+      "program_name": {
+        "default": "mdi:tag-text-outline"
       }
     },
     "switch": {

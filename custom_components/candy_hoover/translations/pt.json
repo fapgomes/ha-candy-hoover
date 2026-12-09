@@ -272,6 +272,9 @@
       "program_duration": {
         "name": "Duração do programa"
       },
+      "program_name": {
+        "name": "Nome do programa"
+      },
       "spin_speed": {
         "name": "Centrifugação"
       },

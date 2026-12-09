@@ -206,26 +206,40 @@ KNOWN_MODELS: tuple[KnownModel, ...] = (
 )
 
 
+async def async_known_program_names(hass: HomeAssistant) -> dict[str, str]:
+    """Return, by key, the name of every known program.
+
+    Each is in the language of Home Assistant, or in English where that
+    language has none.
+    """
+    texts = await async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    prefix = f"component.{DOMAIN}.selector.{TRANSLATION_KEY}.options."
+    return {
+        known.key: texts.get(prefix + known.key, known.name)
+        for model in KNOWN_MODELS
+        for known in model.programs
+    }
+
+
 async def async_known_programs_to_add(
     hass: HomeAssistant, model: KnownModel, saved: Iterable[Program]
 ) -> dict[str, Program]:
     """Return, by key, the programs of a model that are not saved yet.
 
-    Each comes under its name in the language of Home Assistant, or in English
-    where that language has none. A program is left out when the same program
+    Each comes under its name in the language of Home Assistant. A program is
+    left out when the same program
     of the machine is saved already, whatever its owner called it, and when its
     name is taken, as names tell programs apart in the selector.
     """
     saved = list(saved)
     numbers = {(program.program, program.program_code) for program in saved}
     names = {program.name.casefold() for program in saved}
-    texts = await async_get_translations(
-        hass, hass.config.language, "selector", [DOMAIN]
-    )
-    prefix = f"component.{DOMAIN}.selector.{TRANSLATION_KEY}.options."
+    known_names = await async_known_program_names(hass)
     to_add: dict[str, Program] = {}
     for known in model.programs:
-        name = texts.get(prefix + known.key, known.name)
+        name = known_names[known.key]
         if (known.program, known.program_code) in numbers or name.casefold() in names:
             continue
         to_add[known.key] = Program(

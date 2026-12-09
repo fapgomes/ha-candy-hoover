@@ -12,7 +12,11 @@ from custom_components.candy_hoover.config_flow import PROGRAM_SCHEMA
 from custom_components.candy_hoover.known_programs import KNOWN_MODELS
 from custom_components.candy_hoover.number import NUMBERS
 from custom_components.candy_hoover.select import PROGRAM, SOIL_LEVEL, SOIL_LEVELS
-from custom_components.candy_hoover.sensor import PROGRAM_DURATION, SENSORS
+from custom_components.candy_hoover.sensor import (
+    PROGRAM_DURATION,
+    PROGRAM_NAME,
+    SENSORS,
+)
 from custom_components.candy_hoover.switch import SWITCHES
 
 ROOT = Path(__file__).parents[1]
@@ -79,6 +83,7 @@ def test_control_names_are_translated():
         ("select", SOIL_LEVEL),
         ("button", START),
         ("sensor", PROGRAM_DURATION),
+        ("sensor", PROGRAM_NAME),
         *(("number", description) for description in NUMBERS),
         *(("switch", description) for description in SWITCHES),
         *(("binary_sensor", description) for description in TANK_WARNINGS),

@@ -272,6 +272,9 @@
       "program_duration": {
         "name": "Program duration"
       },
+      "program_name": {
+        "name": "Program name"
+      },
       "spin_speed": {
         "name": "Spin speed"
       },

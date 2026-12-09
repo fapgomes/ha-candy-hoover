@@ -9,7 +9,16 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.candy_hoover.api.const import ApplianceType
 
-from . import READ0, entity_id_of, load_fixture, make_entry, setup_entry, state_of
+from . import (
+    ALL_IN_ONE,
+    READ0,
+    entity_id_of,
+    load_fixture,
+    make_entry,
+    setup_entry,
+    state_of,
+    washing_machine,
+)
 
 WM = load_fixture("washing_machine.json")
 
@@ -169,3 +178,93 @@ async def test_delayed_start_only_counts_while_a_delay_is_set(
     entry = make_entry()
     await setup_entry(hass, entry)
     assert state_of(hass, entry, "sensor", "delayed_start").state == expected
+
+
+async def program_name(hass, aioclient_mock, programs=(), **changes):
+    """Return the program name sensor of a machine with some saved programs."""
+    aioclient_mock.get(READ0, text=washing_machine(**changes))
+    entry = make_entry(options={"programs": list(programs)})
+    await setup_entry(hass, entry)
+    return state_of(hass, entry, "sensor", "program_name")
+
+
+async def test_program_is_named_as_its_owner_saved_it(hass, aioclient_mock):
+    # The sample machine runs program 11 with code 135.
+    state = await program_name(hass, aioclient_mock, programs=[ALL_IN_ONE])
+    assert state.state == "All in one 59'"
+    assert (state.attributes["known_program"], state.attributes["known_model"]) == (
+        "all_in_one_59",
+        "hoover_axi_10_kg_auto_dosing",
+    )
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    [("en", "All in one 59 min"), ("pt", "All in one 59 min."), ("de", "All in one 59 min")],
+)
+async def test_program_nobody_saved_takes_the_name_of_the_known_one(
+    hass, aioclient_mock, language, name
+):
+    hass.config.language = language
+    assert (await program_name(hass, aioclient_mock)).state == name
+
+
+async def test_program_that_is_neither_saved_nor_known_has_no_name(
+    hass, aioclient_mock
+):
+    state = await program_name(hass, aioclient_mock, programs=[ALL_IN_ONE], Pr="99")
+    assert state.state == "unknown"
+    assert (state.attributes["known_program"], state.attributes["known_model"]) == (
+        None,
+        None,
+    )
+
+
+HOTTER = ALL_IN_ONE | {"name": "Hotter", "temperature": 60}
+SLOWER = ALL_IN_ONE | {"name": "Slower", "spin_speed": 400}
+
+
+@pytest.mark.parametrize(
+    ("programs", "changes", "name"),
+    [
+        # The sample machine is at 40 °C and 800 rpm, as All in one was saved.
+        ([HOTTER, ALL_IN_ONE, SLOWER], {}, "All in one 59'"),
+        ([HOTTER, ALL_IN_ONE, SLOWER], {"SpinSp": "4"}, "Slower"),
+        # With values none was saved with, the first of them names the program.
+        ([SLOWER, HOTTER], {"Temp": "20"}, "Slower"),
+    ],
+)
+async def test_among_variants_the_one_with_the_values_of_the_machine_is_named(
+    hass, aioclient_mock, programs, changes, name
+):
+    state = await program_name(hass, aioclient_mock, programs=programs, **changes)
+    assert state.state == name
+
+
+@pytest.mark.parametrize(
+    ("programs", "number", "name"),
+    [([ALL_IN_ONE], "11", "All in one 59'"), ([], "13", "Rapid 30 min")],
+)
+async def test_finished_program_is_named_by_its_number_alone(
+    hass, aioclient_mock, programs, number, name
+):
+    # Seen on a real machine: once finished it reports code 0.
+    state = await program_name(
+        hass, aioclient_mock, programs=programs, MachMd="7", Pr=number, PrCode="0"
+    )
+    assert state.state == name
+
+
+async def test_program_saved_without_a_code_is_named_by_its_number(
+    hass, aioclient_mock
+):
+    by_number = ALL_IN_ONE | {"name": "By number", "program_code": None}
+    state = await program_name(hass, aioclient_mock, programs=[by_number])
+    assert state.state == "By number"
+
+
+async def test_program_with_another_code_is_another_program(hass, aioclient_mock):
+    state = await program_name(
+        hass, aioclient_mock, programs=[ALL_IN_ONE], PrCode="136"
+    )
+    assert state.state == "unknown"
