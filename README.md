@@ -82,9 +82,10 @@ Washing machine:
 | --- | --- | --- |
 | State | Sensor | Idle, running, paused, choosing delayed start, delayed start set, error, finished, Keep Fresh |
 | Phase | Sensor | Prewash, wash, rinse, last rinse, spin, drying, steam and others |
-| Remaining time | Sensor | Minutes; 0 when no program is running |
+| Remaining time | Sensor | Minutes; 0 when no program is running. Its `total_minutes` attribute is how long the whole program takes; see [For dashboards](#for-dashboards) |
 | Delayed start | Sensor | Minutes until the program starts; 0 when no delayed start is set |
 | Program | Sensor | Number of the selected program |
+| Program name | Sensor | Name of the selected program: the one you saved it under, or the name of the known program with that number and code; unknown for any other |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm |
 | Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved; unknown once another soil level is chosen |
@@ -159,21 +160,21 @@ Programs are known for one model so far, the Hoover AXI 10 kg with auto dosing.
 The first time you start one of them, check on the machine that it is the
 program you expected.
 
-| Program | Number | Code | Temperature | Spin speed | Soil level | Duration |
-| --- | --- | --- | --- | --- | --- | --- |
-| Total Care | 10 | 18 | 30 °C | 1000 rpm | | 120 min |
-| Eco 20 °C | 1 | 11 | 20 °C | 1000 rpm | 2 | 127 min |
-| Delicates | 2 | 4 | 30 °C | 400 rpm | | 56 min |
-| Rinse | 3 | 35 | | 1000 rpm | | 28 min |
-| Drain + Spin | 4 | 129 | | 1000 rpm | | 10 min |
-| Rapid 30 min | 13 | 71 | 30 °C | 1000 rpm | | 30 min |
-| Wool | 6 | 5 | 30 °C | 800 rpm | | 48 min |
-| Whites | 7 | 65 | 60 °C | 1000 rpm | 3 | 174 min |
-| Eco Cottons | 8 | 2 | 40 °C | 1400 rpm | 3 | 316 min |
-| All in one 59 min | 11 | 135 | 40 °C | 1000 rpm | | 59 min |
-| Rapid 44 min | 12 | 103 | 40 °C | 1000 rpm | | 44 min |
-| Rapid 14 min | 14 | 39 | 30 °C | 1000 rpm | | 14 min |
-| Hygiene 60 °C | 16 | 161 | 60 °C | 1000 rpm | | 174 min |
+| Program | Key | Number | Code | Temperature | Spin speed | Soil level | Duration | Load |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Total Care | `total_care` | 10 | 18 | 30 °C | 1000 rpm |  | 120 min | 5 kg |
+| Eco 20 °C | `eco_20` | 1 | 11 | 20 °C | 1000 rpm | 2 | 127 min | 10 kg |
+| Delicates | `delicates` | 2 | 4 | 30 °C | 400 rpm |  | 56 min | 2.5 kg |
+| Rinse | `rinse` | 3 | 35 |  | 1000 rpm |  | 28 min | 10 kg |
+| Drain + Spin | `drain_spin` | 4 | 129 |  | 1000 rpm |  | 10 min | 10 kg |
+| Rapid 30 min | `rapid_30` | 13 | 71 | 30 °C | 1000 rpm |  | 30 min | 2.5 kg |
+| Wool | `wool` | 6 | 5 | 30 °C | 800 rpm |  | 48 min |  |
+| Whites | `whites` | 7 | 65 | 60 °C | 1000 rpm | 3 | 174 min | 10 kg |
+| Eco Cottons | `eco_cottons` | 8 | 2 | 40 °C | 1400 rpm | 3 | 316 min | 10 kg |
+| All in one 59 min | `all_in_one_59` | 11 | 135 | 40 °C | 1000 rpm |  | 59 min | 10 kg |
+| Rapid 44 min | `rapid_44` | 12 | 103 | 40 °C | 1000 rpm |  | 44 min |  |
+| Rapid 14 min | `rapid_14` | 14 | 39 | 30 °C | 1000 rpm |  | 14 min |  |
+| Hygiene 60 °C | `hygiene_60` | 16 | 161 | 60 °C | 1000 rpm |  | 174 min | 6.5 kg |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 
@@ -204,6 +205,35 @@ When the machine doses from a tank that it reports as empty, **Start** does not
 start at once: it shows a warning, as the manufacturer's app does. Refill the
 tank or switch its auto dosing off, or press **Start** again within a minute to
 start anyway.
+
+## For dashboards
+
+Some entities carry attributes meant for a dashboard card that shows more
+than the device page does. An attribute without a value is `null`; none of
+them comes and goes.
+
+The **Program** selector says what is known of the chosen program beyond what
+was saved. A program is recognised by its number and code, so one you saved
+under another name, or with another temperature, is still that program:
+
+| Attribute | Value |
+| --- | --- |
+| `known_program` | Key of the known program, as in the table of [known programs](#known-programs) |
+| `known_model` | Key of the model that program belongs to |
+| `load_capacity` | The most laundry the program takes, in kg, as the manufacturer's app lists it; left out where that app contradicts itself |
+| `description` | Again the key of the known program. Its translation is a sentence or two on what the program is for, which a card gets with `hass.formatEntityAttributeValue(stateObj, "description")` |
+
+The **Program name** sensor has `known_program` and `known_model` too, for the
+program the machine reports.
+
+The **Remaining time** sensor has `total_minutes`, the duration of the whole
+program, so that a card can draw how far it is. While a delayed start waits,
+it is the duration the machine reports for the program to come. Once the
+program runs, it is what was left when it was seen to start, at most a minute
+late, and it grows if the machine finds it needs longer. It is kept across a
+restart of Home Assistant, and `null` when no program runs or waits, during
+Keep Fresh, and for a program that was already running when Home Assistant
+first saw it.
 
 ## Starting a program from an automation
 
