@@ -50,6 +50,7 @@ ALL_IN_ONE_59 = saved("All in one 59 min", 11, 135, 40, 1000, None, 59)
 RAPID_44 = saved("Rapid 44 min", 12, 103, 40, 1000, None, 44)
 RAPID_14 = saved("Rapid 14 min", 14, 39, 30, 1000, None, 14)
 HYGIENE_60 = saved("Hygiene 60 °C", 16, 161, 60, 1000, None, 174)
+BABY_CLOTHES = saved("Baby Clothes", 17, 43, 60, 1000, 2, 136)
 EVERY = [
     TOTAL_CARE,
     ECO_20,
@@ -64,6 +65,7 @@ EVERY = [
     RAPID_44,
     RAPID_14,
     HYGIENE_60,
+    BABY_CLOTHES,
 ]
 EVERY_KEY = [
     "total_care",
@@ -79,6 +81,7 @@ EVERY_KEY = [
     "rapid_44",
     "rapid_14",
     "hygiene_60",
+    "baby_clothes",
 ]
 
 
@@ -151,6 +154,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
             "rapid_44",
             "rapid_14",
             "hygiene_60",
+            "baby_clothes",
         ],
     )
     assert [program["name"] for program in entry.options["programs"]] == [
@@ -165,6 +169,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
         "Rápido 44 min.",
         "Rápido 14 min.",
         "Higiénica 60 °C",
+        "Roupa de Bebé",
     ]
     # Only the name changes with the language.
     assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
@@ -205,6 +210,7 @@ async def test_a_program_that_is_already_saved_is_not_offered(
         "rapid_44",
         "rapid_14",
         "hygiene_60",
+        "baby_clothes",
     ]
 
 
@@ -278,4 +284,5 @@ def test_the_load_is_left_out_where_the_app_contradicts_itself():
         "rapid_44": None,
         "rapid_14": None,
         "hygiene_60": 6.5,
+        "baby_clothes": 6.5,
     }

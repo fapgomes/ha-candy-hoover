@@ -147,7 +147,8 @@
         "all_in_one_59": "All in one 59 min.",
         "rapid_44": "Rápido 44 min.",
         "rapid_14": "Rápido 14 min.",
-        "hygiene_60": "Higiénica 60 °C"
+        "hygiene_60": "Higiénica 60 °C",
+        "baby_clothes": "Roupa de Bebé"
       }
     }
   },
@@ -213,7 +214,8 @@
               "all_in_one_59": "Um tambor cheio de algodões, sintéticos e tecidos mistos pouco sujos, a 40 °C ou menos, em 59 minutos.",
               "rapid_44": "Ciclo curto para pouca roupa pouco suja. Reduza a dose de detergente.",
               "rapid_14": "Ciclo completo muito rápido para algodões pouco sujos e tecidos mistos. Use cerca de um quinto da dose habitual de detergente.",
-              "hygiene_60": "Para algodões, a 60 °C, pensado para as nódoas mais difíceis."
+              "hygiene_60": "Para algodões, a 60 °C, pensado para as nódoas mais difíceis.",
+              "baby_clothes": "Para roupa de bebé, a 60 °C."
             }
           }
         }

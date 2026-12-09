@@ -175,6 +175,7 @@ program you expected.
 | Rapid 44 min | `rapid_44` | 12 | 103 | 40 °C | 1000 rpm |  | 44 min |  |
 | Rapid 14 min | `rapid_14` | 14 | 39 | 30 °C | 1000 rpm |  | 14 min |  |
 | Hygiene 60 °C | `hygiene_60` | 16 | 161 | 60 °C | 1000 rpm |  | 174 min | 6.5 kg |
+| Baby Clothes | `baby_clothes` | 17 | 43 | 60 °C | 1000 rpm | 2 | 136 min | 6.5 kg |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 

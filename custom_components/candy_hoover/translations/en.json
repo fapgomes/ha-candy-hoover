@@ -147,7 +147,8 @@
         "all_in_one_59": "All in one 59 min",
         "rapid_44": "Rapid 44 min",
         "rapid_14": "Rapid 14 min",
-        "hygiene_60": "Hygiene 60 °C"
+        "hygiene_60": "Hygiene 60 °C",
+        "baby_clothes": "Baby Clothes"
       }
     }
   },
@@ -213,7 +214,8 @@
               "all_in_one_59": "A full drum of lightly soiled cottons, synthetics and mixed fabrics, at 40 °C or less, in 59 minutes.",
               "rapid_44": "A short cycle for a small load of lightly soiled laundry. Use less detergent.",
               "rapid_14": "A complete, very quick cycle for lightly soiled cottons and mixed fabrics. Use about a fifth of the usual detergent.",
-              "hygiene_60": "For cottons, at 60 °C, meant for the most stubborn stains."
+              "hygiene_60": "For cottons, at 60 °C, meant for the most stubborn stains.",
+              "baby_clothes": "For baby clothes, at 60 °C."
             }
           }
         }
