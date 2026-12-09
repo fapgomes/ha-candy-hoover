@@ -148,7 +148,8 @@
         "rapid_44": "Rapid 44 min",
         "rapid_14": "Rapid 14 min",
         "hygiene_60": "Hygiene 60 °C",
-        "baby_clothes": "Baby Clothes"
+        "baby_clothes": "Baby Clothes",
+        "jeans": "Jeans"
       }
     }
   },
@@ -215,7 +216,8 @@
               "rapid_44": "A short cycle for a small load of lightly soiled laundry. Use less detergent.",
               "rapid_14": "A complete, very quick cycle for lightly soiled cottons and mixed fabrics. Use about a fifth of the usual detergent.",
               "hygiene_60": "For cottons, at 60 °C, meant for the most stubborn stains.",
-              "baby_clothes": "Washes all of a baby's clothes in one go at 60 °C, for a hygienic result even when they are heavily soiled."
+              "baby_clothes": "Washes all of a baby's clothes in one go at 60 °C, for a hygienic result even when they are heavily soiled.",
+              "jeans": "A thorough wash for sturdy fabrics such as denim, which spares the elasticity of their fibres."
             }
           }
         }

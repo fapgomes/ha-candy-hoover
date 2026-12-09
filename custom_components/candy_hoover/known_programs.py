@@ -204,6 +204,15 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         duration=136,
         load_capacity=6.5,
     ),
+    KnownProgram(
+        key="jeans",
+        name="Jeans",
+        program=18,
+        program_code=8,
+        temperature=40,
+        spin_speed=1000,
+        duration=50,
+    ),
 )
 
 KNOWN_MODELS: tuple[KnownModel, ...] = (

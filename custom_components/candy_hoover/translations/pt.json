@@ -148,7 +148,8 @@
         "rapid_44": "Rápido 44 min.",
         "rapid_14": "Rápido 14 min.",
         "hygiene_60": "Higiénica 60 °C",
-        "baby_clothes": "Roupa de Bebé"
+        "baby_clothes": "Roupa de Bebé",
+        "jeans": "Jeans"
       }
     }
   },
@@ -215,7 +216,8 @@
               "rapid_44": "Ciclo curto para pouca roupa pouco suja. Reduza a dose de detergente.",
               "rapid_14": "Ciclo completo muito rápido para algodões pouco sujos e tecidos mistos. Use cerca de um quinto da dose habitual de detergente.",
               "hygiene_60": "Para algodões, a 60 °C, pensado para as nódoas mais difíceis.",
-              "baby_clothes": "Lava de uma só vez toda a roupa de bebé, a 60 °C, para um resultado higiénico mesmo com sujidade forte."
+              "baby_clothes": "Lava de uma só vez toda a roupa de bebé, a 60 °C, para um resultado higiénico mesmo com sujidade forte.",
+              "jeans": "Uma boa lavagem para tecidos resistentes como a ganga, sem prejudicar a elasticidade das fibras."
             }
           }
         }
