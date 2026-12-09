@@ -42,6 +42,10 @@ class KnownProgram:
     # the same.
     soil_level: int | None = None
     duration: int
+    # The most laundry the program takes, in kg, as the manufacturer's app
+    # lists it. None where that app says one thing in its list and another in
+    # its text.
+    load_capacity: float | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -65,6 +69,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=30,
         spin_speed=1000,
         duration=120,
+        load_capacity=5,
     ),
     KnownProgram(
         key="eco_20",
@@ -75,6 +80,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         spin_speed=1000,
         soil_level=2,
         duration=127,
+        load_capacity=10,
     ),
     KnownProgram(
         key="delicates",
@@ -84,6 +90,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=30,
         spin_speed=400,
         duration=56,
+        load_capacity=2.5,
     ),
     KnownProgram(
         key="rinse",
@@ -93,6 +100,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=0,
         spin_speed=1000,
         duration=28,
+        load_capacity=10,
     ),
     KnownProgram(
         key="drain_spin",
@@ -102,6 +110,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=0,
         spin_speed=1000,
         duration=10,
+        load_capacity=10,
     ),
     # Read while it ran, with 27 minutes left: the duration is the one in its
     # name.
@@ -113,6 +122,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=30,
         spin_speed=1000,
         duration=30,
+        load_capacity=2.5,
     ),
     KnownProgram(
         key="wool",
@@ -132,6 +142,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         spin_speed=1000,
         soil_level=3,
         duration=174,
+        load_capacity=10,
     ),
     KnownProgram(
         key="eco_cottons",
@@ -142,6 +153,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         spin_speed=1400,
         soil_level=3,
         duration=316,
+        load_capacity=10,
     ),
     KnownProgram(
         key="all_in_one_59",
@@ -151,6 +163,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=40,
         spin_speed=1000,
         duration=59,
+        load_capacity=10,
     ),
     KnownProgram(
         key="rapid_44",
@@ -178,6 +191,7 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         temperature=60,
         spin_speed=1000,
         duration=174,
+        load_capacity=6.5,
     ),
 )
 
@@ -236,3 +250,25 @@ async def async_models_with_programs_to_add(
         for model in KNOWN_MODELS
         if await async_known_programs_to_add(hass, model, saved)
     }
+
+
+def known_program_for(
+    program: int | None, program_code: int | None
+) -> tuple[KnownModel, KnownProgram] | None:
+    """Return the known program with these numbers, and the model it is of.
+
+    Without a code the number has to do: a finished machine reports code 0,
+    and a program may be saved without one. None when no model has such a
+    program, and when more than one program fits, as then there is no telling
+    which it is.
+    """
+    if program is None:
+        return None
+    fitting = [
+        (model, known)
+        for model in KNOWN_MODELS
+        for known in model.programs
+        if known.program == program
+        and (not program_code or known.program_code == program_code)
+    ]
+    return fitting[0] if len(fitting) == 1 else None

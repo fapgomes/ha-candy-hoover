@@ -92,6 +92,36 @@ def writes(aioclient_mock):
     ]
 
 
+def what_the_chosen_program_is(hass, entry):
+    attributes = state_of(hass, entry, "select", "program").attributes
+    return tuple(
+        attributes[key]
+        for key in ("known_program", "known_model", "load_capacity", "description")
+    )
+
+
+async def test_select_says_which_known_program_the_chosen_one_is(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock)
+    # Saved under a name of its owner's, it is still that program of the
+    # machine. The description is its key: the text is a translation.
+    assert what_the_chosen_program_is(hass, entry) == (
+        "all_in_one_59",
+        "hoover_axi_10_kg_auto_dosing",
+        10,
+        "all_in_one_59",
+    )
+    # Program 5, which no model is known to have.
+    await choose(hass, entry, "Rapid 30'")
+    assert what_the_chosen_program_is(hass, entry) == (None, None, None, None)
+
+
+async def test_select_knows_nothing_of_a_program_while_none_is_saved(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock, programs=())
+    assert what_the_chosen_program_is(hass, entry) == (None, None, None, None)
+
+
 async def test_select_lists_the_saved_programs_and_starts_on_the_first(
     hass, aioclient_mock
 ):

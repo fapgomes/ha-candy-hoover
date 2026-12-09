@@ -187,7 +187,21 @@
     },
     "select": {
       "program": {
-        "name": "Program"
+        "name": "Program",
+        "state_attributes": {
+          "known_program": {
+            "name": "Known program"
+          },
+          "known_model": {
+            "name": "Model"
+          },
+          "load_capacity": {
+            "name": "Load capacity"
+          },
+          "description": {
+            "name": "Description"
+          }
+        }
       },
       "soil_level": {
         "name": "Soil level",

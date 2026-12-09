@@ -96,6 +96,20 @@ def test_control_names_are_translated():
             assert icons[platform][key]["default"].startswith("mdi:"), (platform, key)
 
 
+def test_what_the_program_selector_says_of_a_program_is_translated():
+    for language in ("en", "pt"):
+        attributes = load(INTEGRATION / "translations" / f"{language}.json")["entity"][
+            "select"
+        ]["program"]["state_attributes"]
+        assert set(attributes) == {
+            "known_program",
+            "known_model",
+            "load_capacity",
+            "description",
+        }
+        assert all(attribute["name"] for attribute in attributes.values()), language
+
+
 def test_soil_levels_are_translated():
     for language in ("en", "pt"):
         texts = load(INTEGRATION / "translations" / f"{language}.json")

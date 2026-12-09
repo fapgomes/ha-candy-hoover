@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -14,6 +16,7 @@ from homeassistant.helpers.restore_state import (
 from .api.const import ApplianceType
 from .coordinator import CandyHooverConfigEntry
 from .entity import CandyHooverStartSettingEntity
+from .known_programs import known_program_for
 
 PROGRAM = SelectEntityDescription(key="program", translation_key="program")
 SOIL_LEVEL = SelectEntityDescription(key="soil_level", translation_key="soil_level")
@@ -56,6 +59,25 @@ class CandyHooverProgramSelect(
         """Return the name of the chosen program."""
         program = self.coordinator.start_settings.program
         return program.name if program else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return what is known of the chosen program beyond what was saved.
+
+        A program is recognised by its number and code, so one saved under
+        another name or with other values is still the same program of the
+        machine. The description is the key of the program: its text is a
+        translation, which the frontend puts in its place.
+        """
+        chosen = self.coordinator.start_settings.program
+        found = chosen and known_program_for(chosen.program, chosen.program_code)
+        model, known = found or (None, None)
+        return {
+            "known_program": known and known.key,
+            "known_model": model and model.key,
+            "load_capacity": known and known.load_capacity,
+            "description": known and known.key,
+        }
 
     async def async_select_option(self, option: str) -> None:
         """Choose a program, with the values it was saved with."""

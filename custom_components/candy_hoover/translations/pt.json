@@ -187,7 +187,21 @@
     },
     "select": {
       "program": {
-        "name": "Programa"
+        "name": "Programa",
+        "state_attributes": {
+          "known_program": {
+            "name": "Programa conhecido"
+          },
+          "known_model": {
+            "name": "Modelo"
+          },
+          "load_capacity": {
+            "name": "Capacidade de carga"
+          },
+          "description": {
+            "name": "Descrição"
+          }
+        }
       },
       "soil_level": {
         "name": "Nível de sujidade",

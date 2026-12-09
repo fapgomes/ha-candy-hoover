@@ -11,7 +11,10 @@ from homeassistant.data_entry_flow import FlowResultType
 import pytest
 
 from custom_components.candy_hoover.const import MAX_SPIN_SPEED, MAX_TEMPERATURE
-from custom_components.candy_hoover.known_programs import KNOWN_MODELS
+from custom_components.candy_hoover.known_programs import (
+    KNOWN_MODELS,
+    known_program_for,
+)
 
 from . import ALL_IN_ONE
 from .test_options_flow import go, open_menu, set_up, submit
@@ -234,3 +237,45 @@ def test_known_programs_can_be_told_apart_and_saved():
             assert 0 <= program.temperature <= MAX_TEMPERATURE, program.key
             assert 0 <= program.spin_speed <= MAX_SPIN_SPEED, program.key
             assert program.spin_speed % 100 == 0, program.key
+
+
+def test_a_program_of_the_machine_is_recognised_by_its_number_and_code():
+    model, program = known_program_for(2, 4)
+    assert (model.key, program.key) == (MODEL.key, "delicates")
+    assert program.load_capacity == 2.5
+
+
+@pytest.mark.parametrize(
+    ("program", "program_code"),
+    # The number of one program with the code of another, numbers no model
+    # has, and a machine that reports nothing.
+    [(2, 5), (99, 4), (99, None), (None, None), (None, 4)],
+)
+def test_other_numbers_are_no_known_program(program, program_code):
+    assert known_program_for(program, program_code) is None
+
+
+@pytest.mark.parametrize("program_code", [None, 0])
+def test_without_a_code_the_number_is_enough_while_one_program_has_it(program_code):
+    # A finished machine reports code 0, and a program may be saved without one.
+    model, program = known_program_for(13, program_code)
+    assert (model.key, program.key) == (MODEL.key, "rapid_30")
+
+
+def test_the_load_is_left_out_where_the_app_contradicts_itself():
+    capacities = {program.key: program.load_capacity for program in MODEL.programs}
+    assert capacities == {
+        "total_care": 5,
+        "eco_20": 10,
+        "delicates": 2.5,
+        "rinse": 10,
+        "drain_spin": 10,
+        "rapid_30": 2.5,
+        "wool": None,
+        "whites": 10,
+        "eco_cottons": 10,
+        "all_in_one_59": 10,
+        "rapid_44": None,
+        "rapid_14": None,
+        "hygiene_60": 6.5,
+    }
