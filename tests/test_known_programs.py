@@ -1,6 +1,6 @@
 """Tests for the programs the integration already knows, model by model.
 
-They were read from a real washer-dryer while its own app scheduled each one,
+They were read from a real machine while its own app scheduled each one,
 so these are the values that app starts them with. Numbers and codes belong to
 a model, so a person first says which model theirs is.
 """
@@ -150,6 +150,12 @@ async def test_menu_stops_offering_them_once_all_are_saved(hass, aioclient_mock)
         "add_program",
         "edit_program",
         "remove_program",
+    ]
+
+
+def test_models_go_by_what_is_printed_on_the_machine():
+    assert [(model.key, model.name) for model in KNOWN_MODELS] == [
+        ("hoover_axi_10_kg_auto_dosing", "Hoover AXI 10 kg with auto dosing")
     ]
 
 

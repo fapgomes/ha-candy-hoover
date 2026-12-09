@@ -56,7 +56,7 @@ class KnownModel:
     programs: tuple[KnownProgram, ...]
 
 
-_HOOVER_WASHER_DRYER: tuple[KnownProgram, ...] = (
+_HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
     KnownProgram(
         key="total_care",
         name="Total Care",
@@ -118,10 +118,11 @@ _HOOVER_WASHER_DRYER: tuple[KnownProgram, ...] = (
 
 KNOWN_MODELS: tuple[KnownModel, ...] = (
     KnownModel(
-        key="hoover_washer_dryer",
-        # Its exact model is still to be identified.
-        name="Hoover washer-dryer with auto dosing",
-        programs=_HOOVER_WASHER_DRYER,
+        key="hoover_axi_10_kg_auto_dosing",
+        # As on the front of the machine. The code on its rating plate is not
+        # known, and other AXI machines may number their programs differently.
+        name="Hoover AXI 10 kg with auto dosing",
+        programs=_HOOVER_AXI_10_KG,
     ),
 )
 

@@ -18,10 +18,11 @@ involved.
 | Dishwasher | State |
 
 Reading, stopping, starting a program with a delay, the soil level, the auto
-dosing switches and the detergent tank warning are checked on one real
-washer-dryer. **Pause and resume are not yet checked on real hardware, and
-other models may take the start command in a different form.** If your machine
-does not do what you asked, please report it in an issue with the diagnostics.
+dosing switches and the detergent tank warning are checked on one real machine,
+a Hoover AXI 10 kg with auto dosing. **Pause and resume are not yet checked on
+real hardware, and other models may take the start command in a different
+form.** If your machine does not do what you asked, please report it in an
+issue with the diagnostics.
 
 The appliance has to answer on its local HTTP interface, at
 `http://<address>/http-read.json?encrypted=1`. Appliances that do not answer
@@ -137,9 +138,9 @@ the values the manufacturer's app uses, read from a real machine while that app
 started them. Their names come in the language of Home Assistant where there is
 a translation, and can be changed afterwards.
 
-Programs are known for one machine so far, a Hoover washer-dryer with auto
-dosing whose exact model is still to be identified. The first time you start
-one of them, check on the machine that it is the program you expected.
+Programs are known for one model so far, the Hoover AXI 10 kg with auto dosing.
+The first time you start one of them, check on the machine that it is the
+program you expected.
 
 | Program | Number | Code | Temperature | Spin speed | Soil level | Duration |
 | --- | --- | --- | --- | --- | --- | --- |
