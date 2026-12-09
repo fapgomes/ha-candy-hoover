@@ -288,6 +288,9 @@
       "program_name": {
         "name": "Nome do programa"
       },
+      "recipe": {
+        "name": "Receita da app"
+      },
       "spin_speed": {
         "name": "Centrifugação"
       },

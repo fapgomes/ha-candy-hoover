@@ -89,6 +89,17 @@ def _delayed_start(status: WashingMachineStatus) -> int:
     return 0
 
 
+def _unless_a_recipe(
+    value_fn: Callable[[WashingMachineStatus], StateType],
+) -> Callable[[WashingMachineStatus], StateType]:
+    """Return a reading that is unknown while a recipe of the app is loaded.
+
+    The machine then goes on reporting the values of the program before it,
+    which say nothing of what the recipe does.
+    """
+    return lambda status: None if status.recipe_id else value_fn(status)
+
+
 SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
     ApplianceType.WASHING_MACHINE: (
         _state_sensor("machine_state", MachineState),
@@ -125,19 +136,27 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             device_class=SensorDeviceClass.TEMPERATURE,
             native_unit_of_measurement=UnitOfTemperature.CELSIUS,
             suggested_display_precision=0,
-            value_fn=lambda status: status.temperature,
+            value_fn=_unless_a_recipe(lambda status: status.temperature),
         ),
         CandyHooverSensorDescription(
             key="spin_speed",
             translation_key="spin_speed",
             native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
-            value_fn=lambda status: status.spin_speed,
+            value_fn=_unless_a_recipe(lambda status: status.spin_speed),
         ),
         CandyHooverSensorDescription(
             key="program_code",
             translation_key="program_code",
             entity_category=EntityCategory.DIAGNOSTIC,
             value_fn=lambda status: status.program_code,
+        ),
+        # The program the manufacturer's app sent in full, in place of one the
+        # machine has by number.
+        CandyHooverSensorDescription(
+            key="recipe",
+            translation_key="recipe",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            value_fn=lambda status: status.recipe_id,
         ),
         CandyHooverSensorDescription(
             key="error_code",
@@ -304,7 +323,8 @@ class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
 
     The machine only reports a number and a code. The name is the one its
     owner saved that program under, or failing that the name of the known
-    program with those numbers.
+    program with those numbers. A recipe of the app has no name here: the
+    machine goes on reporting the numbers of the program before it.
     """
 
     def __init__(
@@ -321,7 +341,7 @@ class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
     def native_value(self) -> str | None:
         """Return the name, or None for a program nobody named."""
         status = self.coordinator.data
-        if status is None:
+        if status is None or status.recipe_id:
             return None
         if saved := self._saved(status):
             return saved.name
@@ -333,7 +353,11 @@ class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return which known program it is, for whoever shows more about it."""
         status = self.coordinator.data
-        found = status and known_program_for(status.program, status.program_code)
+        found = (
+            status
+            and not status.recipe_id
+            and known_program_for(status.program, status.program_code)
+        )
         model, known = found or (None, None)
         return {
             "known_program": known and known.key,

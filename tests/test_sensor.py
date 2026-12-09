@@ -441,3 +441,50 @@ async def test_total_is_not_taken_after_a_restart_once_the_program_is_over(
     assert total is None
     # The same program started again is a new run.
     assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="3480") == 58
+
+
+# Read on a real machine with a program of the app's special care list
+# scheduled. The program number and code stayed those of the program before.
+RECIPE = {"RecipeId": "D_4"}
+
+
+async def test_recipe_of_the_app_shows_in_a_diagnostic_sensor(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=washing_machine(**RECIPE))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "sensor", "recipe").state == "D_4"
+    registered = er.async_get(hass).async_get(
+        entity_id_of(hass, entry, "sensor", "recipe")
+    )
+    assert registered.entity_category is EntityCategory.DIAGNOSTIC
+    assert registered.disabled_by is None
+
+
+@pytest.mark.parametrize("changes", [{}, {"RecipeId": "0"}])
+async def test_recipe_is_unknown_while_there_is_none(hass, aioclient_mock, changes):
+    aioclient_mock.get(READ0, text=washing_machine(**changes))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "sensor", "recipe").state == "unknown"
+
+
+async def test_recipe_is_not_named_after_the_program_before_it(hass, aioclient_mock):
+    state = await program_name(hass, aioclient_mock, programs=[ALL_IN_ONE], **RECIPE)
+    assert state.state == "unknown"
+    assert (state.attributes["known_program"], state.attributes["known_model"]) == (
+        None,
+        None,
+    )
+
+
+async def test_recipe_does_not_show_the_values_of_the_program_before_it(
+    hass, aioclient_mock
+):
+    aioclient_mock.get(READ0, text=washing_machine(**RECIPE))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    for key in ("temperature", "spin_speed"):
+        assert state_of(hass, entry, "sensor", key).state == "unknown", key
+    # The numbers are shown as the machine reports them, to tell what it does.
+    assert state_of(hass, entry, "sensor", "program").state == "11"
+    assert state_of(hass, entry, "sensor", "program_code").state == "135"

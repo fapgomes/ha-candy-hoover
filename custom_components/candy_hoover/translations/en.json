@@ -288,6 +288,9 @@
       "program_name": {
         "name": "Program name"
       },
+      "recipe": {
+        "name": "App recipe"
+      },
       "spin_speed": {
         "name": "Spin speed"
       },

@@ -85,11 +85,12 @@ Washing machine:
 | Remaining time | Sensor | Minutes; 0 when no program is running. Its `total_minutes` attribute is how long the whole program takes; see [For dashboards](#for-dashboards) |
 | Delayed start | Sensor | Minutes until the program starts; 0 when no delayed start is set |
 | Program | Sensor | Number of the selected program |
-| Program name | Sensor | Name of the selected program: the one you saved it under, or the name of the known program with that number and code; unknown for any other |
-| Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
-| Spin speed | Sensor | Spin speed of the selected program, in rpm |
+| Program name | Sensor | Name of the selected program: the one you saved it under, or the name of the known program with that number and code; unknown for any other, and for a recipe of the app |
+| Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water. Unknown for a recipe of the app |
+| Spin speed | Sensor | Spin speed of the selected program, in rpm. Unknown for a recipe of the app |
 | Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved; unknown once another soil level is chosen |
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
+| App recipe | Sensor (diagnostic) | Identifier of the program the manufacturer's app sent as a recipe, such as `D_4`; unknown while there is none |
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Program | Select | The saved program to start; see [Programs](#programs) |
@@ -119,6 +120,15 @@ its last rinse with one minute left. The integration shows it as a state of its
 own instead, with the phase stopped and no remaining time, and only **Stop** is
 available. It is recognised by the program number and code read on a Hoover AXI
 10 kg, 15 and 41, and cannot be started from Home Assistant yet.
+
+Some programs of the manufacturer's app are not programs the machine has by
+number: the app sends the whole program, as a **recipe**. Those of the special
+care list of a Hoover AXI 10 kg are such. The machine then reports the
+identifier of the recipe, and goes on reporting the number, the code, the
+temperature and the spin speed of the program it had before. So while a recipe
+is loaded **App recipe** shows its identifier, and **Program name**,
+**Temperature** and **Spin speed** are unknown instead of describing another
+program. A recipe cannot be started from Home Assistant.
 
 Tumble dryer, oven and dishwasher each have a **State** sensor.
 
@@ -235,6 +245,11 @@ under another name, or with another temperature, is still that program:
 
 The **Program name** sensor has `known_program` and `known_model` too, for the
 program the machine reports.
+
+The **App recipe** sensor, with the translation key `recipe`, tells in its
+state that the machine has a program the manufacturer's app sent as a recipe.
+The program name, the temperature and the spin speed are then unknown, so a
+card can say that the program came from the app.
 
 The **Remaining time** sensor has `total_minutes`, the duration of the whole
 program, so that a card can draw how far it is. While a delayed start waits,
