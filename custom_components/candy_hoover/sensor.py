@@ -18,8 +18,13 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import (
+    ExtraStoredData,
+    RestoredExtraData,
+    RestoreEntity,
+)
 from homeassistant.helpers.typing import StateType
 
 from .api.const import ApplianceType
@@ -51,6 +56,16 @@ def _state_sensor(
         options=[state.value for state in states],
         value_fn=lambda status: status.machine_state,
     )
+
+
+REMAINING_TIME = "remaining_time"
+
+# Before a program starts, what the machine reports as left is all of it.
+_WAITING = (
+    MachineState.DELAYED_START_SELECTION,
+    MachineState.DELAYED_START_PROGRAMMED,
+)
+_IN_A_RUN = (MachineState.RUNNING, MachineState.PAUSED)
 
 
 def _remaining_time(status: WashingMachineStatus) -> int:
@@ -85,7 +100,7 @@ SENSORS: dict[ApplianceType, tuple[CandyHooverSensorDescription, ...]] = {
             value_fn=lambda status: status.phase,
         ),
         CandyHooverSensorDescription(
-            key="remaining_time",
+            key=REMAINING_TIME,
             translation_key="remaining_time",
             device_class=SensorDeviceClass.DURATION,
             native_unit_of_measurement=UnitOfTime.MINUTES,
@@ -156,7 +171,11 @@ async def async_setup_entry(
     """Add the sensors of the appliance behind a config entry."""
     coordinator = entry.runtime_data
     entities: list[SensorEntity] = [
-        CandyHooverSensor(coordinator, description)
+        (
+            CandyHooverRemainingTimeSensor
+            if description.key == REMAINING_TIME
+            else CandyHooverSensor
+        )(coordinator, description)
         for description in SENSORS[coordinator.appliance_type]
     ]
     if coordinator.appliance_type == ApplianceType.WASHING_MACHINE:
@@ -180,6 +199,89 @@ class CandyHooverSensor(CandyHooverEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class CandyHooverRemainingTimeSensor(CandyHooverSensor, RestoreEntity):
+    """The minutes left of the running program, and how long all of it takes.
+
+    The machine never reports the total, only what is left. While a delayed
+    start waits that is the whole program. Otherwise the total is what was
+    left when the program was seen to start, at most a minute late, and it is
+    unknown for a program that was already running when Home Assistant started
+    without a total kept from before.
+    """
+
+    _total: int | None = None
+    _previous: WashingMachineStatus | None = None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the total, for whoever shows how far the program is."""
+        return {"total_minutes": self._total}
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData:
+        """Return the total to keep across a restart, and whose program it is."""
+        status = self._previous
+        return RestoredExtraData(
+            {
+                "total_minutes": self._total,
+                "program": status and status.program,
+                "program_code": status and status.program_code,
+            }
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Take up the total of a program that ran through a restart."""
+        await super().async_added_to_hass()
+        status = self.coordinator.data
+        if status is None:
+            return
+        extra = await self.async_get_last_extra_data()
+        stored = extra.as_dict() if extra else {}
+        total = stored.get("total_minutes")
+        if (
+            status.machine_state in _IN_A_RUN
+            and type(total) is int
+            and (stored.get("program"), stored.get("program_code"))
+            == (status.program, status.program_code)
+        ):
+            self._total = total
+        self._follow(status)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Follow the program before the new reading is shown."""
+        if self.coordinator.last_update_success and self.coordinator.data is not None:
+            self._follow(self.coordinator.data)
+        super()._handle_coordinator_update()
+
+    @callback
+    def _follow(self, status: WashingMachineStatus) -> None:
+        """Work out the total from this reading and the one before it."""
+        previous, self._previous = self._previous, status
+        if status.machine_state in _WAITING:
+            self._total = status.remaining_minutes
+            return
+        if status.machine_state not in _IN_A_RUN:
+            self._total = None
+            return
+        # A first reading leaves the total as it is: kept from before the
+        # restart, or unknown. So does one in the middle of a run, and the
+        # start of the program that was waiting.
+        seen_to_start = previous is not None and not (
+            previous.machine_state in _IN_A_RUN
+            or (
+                previous.machine_state in _WAITING
+                and (previous.program, previous.program_code)
+                == (status.program, status.program_code)
+            )
+        )
+        if seen_to_start:
+            self._total = status.remaining_minutes
+        if self._total is not None and status.remaining_minutes is not None:
+            # The machine may find, on the way, that it needs longer.
+            self._total = max(self._total, status.remaining_minutes)
 
 
 class CandyHooverProgramDurationSensor(CandyHooverStartSettingEntity, SensorEntity):

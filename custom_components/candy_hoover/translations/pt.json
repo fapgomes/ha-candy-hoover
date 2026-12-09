@@ -258,7 +258,12 @@
         }
       },
       "remaining_time": {
-        "name": "Tempo restante"
+        "name": "Tempo restante",
+        "state_attributes": {
+          "total_minutes": {
+            "name": "Duração total"
+          }
+        }
       },
       "delayed_start": {
         "name": "Início diferido"

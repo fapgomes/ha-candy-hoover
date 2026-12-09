@@ -5,7 +5,12 @@ import json
 import pytest
 
 from homeassistant.const import EntityCategory
+from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
+
+from pytest_homeassistant_custom_component.common import (
+    mock_restore_cache_with_extra_data,
+)
 
 from custom_components.candy_hoover.api.const import ApplianceType
 
@@ -268,3 +273,154 @@ async def test_program_with_another_code_is_another_program(hass, aioclient_mock
         hass, aioclient_mock, programs=[ALL_IN_ONE], PrCode="136"
     )
     assert state.state == "unknown"
+
+
+async def total_minutes(hass, aioclient_mock, **changes):
+    """Set up a machine and return its entry and the total its program takes."""
+    aioclient_mock.get(READ0, text=washing_machine(**changes))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    return entry, total_of(hass, entry)
+
+
+def total_of(hass, entry):
+    return state_of(hass, entry, "sensor", "remaining_time").attributes["total_minutes"]
+
+
+async def poll(hass, aioclient_mock, entry, **changes):
+    """Have the machine read again, and return the total it now gives."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(READ0, text=washing_machine(**changes))
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    return total_of(hass, entry)
+
+
+WHITES = {"Pr": "7", "PrCode": "65"}
+
+
+@pytest.mark.parametrize("mode", ["4", "5"])
+async def test_delayed_start_tells_how_long_the_program_will_take(
+    hass, aioclient_mock, mode
+):
+    # Before it starts, what the machine reports as left is the whole program.
+    entry, total = await total_minutes(
+        hass, aioclient_mock, MachMd=mode, RemTime="10440", DelVal="300"
+    )
+    assert total == 174
+    assert state_of(hass, entry, "sensor", "remaining_time").state == "0"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"MachMd": "1", "RemTime": "1680"},
+        {"MachMd": "7", "RemTime": "180"},
+        {"MachMd": "6"},
+        # Keep Fresh: it has no end.
+        {"MachMd": "2", "Pr": "15", "PrCode": "41", "Temp": "0", "SpinSp": "0"},
+    ],
+)
+async def test_no_total_while_no_program_runs_or_waits(hass, aioclient_mock, changes):
+    _, total = await total_minutes(hass, aioclient_mock, **changes)
+    assert total is None
+
+
+async def test_total_is_what_was_left_when_the_program_was_seen_to_start(
+    hass, aioclient_mock
+):
+    entry, total = await total_minutes(hass, aioclient_mock, MachMd="1")
+    assert total is None
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="1740") == 29
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="600") == 29
+    # A pause is part of the same run.
+    assert await poll(hass, aioclient_mock, entry, MachMd="3", RemTime="600") == 29
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="540") == 29
+    assert await poll(hass, aioclient_mock, entry, MachMd="7", RemTime="0") is None
+
+
+async def test_total_grows_when_the_machine_finds_it_needs_longer(
+    hass, aioclient_mock
+):
+    entry, _ = await total_minutes(hass, aioclient_mock, MachMd="1")
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="1740") == 29
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="2400") == 40
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="2340") == 40
+
+
+async def test_delayed_program_keeps_the_total_it_had_while_waiting(
+    hass, aioclient_mock
+):
+    entry, total = await total_minutes(
+        hass, aioclient_mock, MachMd="5", RemTime="10440", **WHITES
+    )
+    assert total == 174
+    # Read a minute into the wash: the total is still the whole program.
+    running = {"MachMd": "2", "RemTime": "10380"} | WHITES
+    assert await poll(hass, aioclient_mock, entry, **running) == 174
+
+
+async def test_another_program_than_the_delayed_one_starts_its_own_total(
+    hass, aioclient_mock
+):
+    entry, _ = await total_minutes(
+        hass, aioclient_mock, MachMd="5", RemTime="10440", **WHITES
+    )
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="1740") == 29
+
+
+async def test_total_is_unknown_for_a_program_already_running_at_startup(
+    hass, aioclient_mock
+):
+    entry, total = await total_minutes(hass, aioclient_mock, MachMd="2", RemTime="600")
+    assert total is None
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="540") is None
+    # The next program is seen from its start.
+    assert await poll(hass, aioclient_mock, entry, MachMd="1") is None
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="1740") == 29
+
+
+def remembered_total(**stored):
+    return [(State("sensor.washing_machine_remaining_time", "10"), stored)]
+
+
+async def test_total_survives_a_restart_in_the_middle_of_the_program(
+    hass, aioclient_mock
+):
+    # The sample machine runs program 11 with code 135.
+    mock_restore_cache_with_extra_data(
+        hass, remembered_total(total_minutes=59, program=11, program_code=135)
+    )
+    entry, total = await total_minutes(hass, aioclient_mock, RemTime="600")
+    assert total == 59
+    assert await poll(hass, aioclient_mock, entry, RemTime="540") == 59
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"total_minutes": 59, "program": 12, "program_code": 135},
+        {"total_minutes": 59, "program": 11, "program_code": 136},
+        {"total_minutes": None, "program": 11, "program_code": 135},
+        {"total_minutes": "59", "program": 11, "program_code": 135},
+        {},
+    ],
+)
+async def test_total_of_another_program_is_not_taken_after_a_restart(
+    hass, aioclient_mock, stored
+):
+    mock_restore_cache_with_extra_data(hass, remembered_total(**stored))
+    _, total = await total_minutes(hass, aioclient_mock, RemTime="600")
+    assert total is None
+
+
+async def test_total_is_not_taken_after_a_restart_once_the_program_is_over(
+    hass, aioclient_mock
+):
+    mock_restore_cache_with_extra_data(
+        hass, remembered_total(total_minutes=59, program=11, program_code=135)
+    )
+    entry, total = await total_minutes(hass, aioclient_mock, MachMd="1")
+    assert total is None
+    # The same program started again is a new run.
+    assert await poll(hass, aioclient_mock, entry, MachMd="2", RemTime="3480") == 58

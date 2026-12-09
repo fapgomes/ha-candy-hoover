@@ -128,6 +128,14 @@ def test_every_known_program_is_described():
             assert "kg" not in text, (language, key)
 
 
+def test_total_minutes_of_the_remaining_time_is_translated():
+    for language in ("en", "pt"):
+        attributes = load(INTEGRATION / "translations" / f"{language}.json")["entity"][
+            "sensor"
+        ]["remaining_time"]["state_attributes"]
+        assert attributes["total_minutes"]["name"], language
+
+
 def test_soil_levels_are_translated():
     for language in ("en", "pt"):
         texts = load(INTEGRATION / "translations" / f"{language}.json")
