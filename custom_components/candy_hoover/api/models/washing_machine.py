@@ -61,6 +61,9 @@ class WashingMachineStatus:
     softener_auto_dosing: bool | None
     detergent_tank_empty: bool | None
     softener_tank_empty: bool | None
+    # The program the manufacturer's app sent in full, in place of one the
+    # machine has by number. None while there is none.
+    recipe_id: str | None
 
 
 def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
@@ -72,7 +75,12 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
     program = opt_int(data, "PrNm" if "PrNm" in data else "Pr")
     program_code = opt_int(data, "PrCode")
     temperature = opt_int(data, "Temp")
-    if _keeps_fresh(machine_state, program, program_code, temperature, spin):
+    recipe_id = opt_str(data, "RecipeId")
+    if recipe_id == "0":
+        recipe_id = None
+    if recipe_id is None and _keeps_fresh(
+        machine_state, program, program_code, temperature, spin
+    ):
         machine_state = MachineState.KEEP_FRESH
         phase = WashPhase.STOPPED
     return WashingMachineStatus(
@@ -92,6 +100,7 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
         softener_auto_dosing=flag(data, "Soft"),
         detergent_tank_empty=flag(data, "DetWarn"),
         softener_tank_empty=flag(data, "SoftWarn"),
+        recipe_id=recipe_id,
     )
 
 
@@ -107,7 +116,8 @@ def _keeps_fresh(
     The machine reports that as a running program in its last rinse, with a
     minute left for as long as it goes on, which is until it is stopped. The
     numbers of a program belong to a model, so one that heats or spins is
-    taken for a wash program of another model.
+    taken for a wash program of another model. A recipe of the app is told
+    apart by the caller: it leaves the numbers of the program before it.
     """
     return (
         machine_state is MachineState.RUNNING
