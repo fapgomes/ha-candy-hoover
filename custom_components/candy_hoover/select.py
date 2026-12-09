@@ -16,9 +16,13 @@ from .coordinator import CandyHooverConfigEntry
 from .entity import CandyHooverStartSettingEntity
 
 PROGRAM = SelectEntityDescription(key="program", translation_key="program")
+SOIL_LEVEL = SelectEntityDescription(key="soil_level", translation_key="soil_level")
+
+# The soil levels by the number the machine knows them by.
+SOIL_LEVELS = {"light": 1, "normal": 2, "heavy": 3}
 
 # Stored with the chosen program, as they only make sense together with it.
-STORED_SETTINGS = ("temperature", "spin_speed", "delay")
+STORED_SETTINGS = ("temperature", "spin_speed", "delay", "soil_level")
 
 
 async def async_setup_entry(
@@ -26,10 +30,15 @@ async def async_setup_entry(
     entry: CandyHooverConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the program selector of a washing machine."""
+    """Add the program and soil level selectors of a washing machine."""
     coordinator = entry.runtime_data
     if coordinator.appliance_type == ApplianceType.WASHING_MACHINE:
-        async_add_entities([CandyHooverProgramSelect(coordinator, PROGRAM)])
+        async_add_entities(
+            [
+                CandyHooverProgramSelect(coordinator, PROGRAM),
+                CandyHooverSoilLevelSelect(coordinator, SOIL_LEVEL),
+            ]
+        )
 
 
 class CandyHooverProgramSelect(
@@ -49,7 +58,7 @@ class CandyHooverProgramSelect(
         return program.name if program else None
 
     async def async_select_option(self, option: str) -> None:
-        """Choose a program, with the temperature and spin speed it was saved with."""
+        """Choose a program, with the values it was saved with."""
         self.coordinator.start_settings.choose(option)
 
     @property
@@ -64,8 +73,9 @@ class CandyHooverProgramSelect(
         """Choose again what was chosen before a restart.
 
         A program that is no longer saved gives way to the first one, with the
-        temperature and the spin speed of that one: a selector with nothing
-        chosen reads "unknown", which looks broken.
+        values of that one: a selector with nothing chosen reads "unknown",
+        which looks broken. Only the delay is kept then, as it belongs to no
+        program.
         """
         await super().async_added_to_hass()
         settings = self.coordinator.start_settings
@@ -76,11 +86,39 @@ class CandyHooverProgramSelect(
             for setting, value in (extra.as_dict() if extra else {}).items()
             if setting in STORED_SETTINGS and isinstance(value, int)
         }
-        if last is None or last.state not in settings.programs:
+        if last is not None and last.state in settings.programs:
+            settings.choose(last.state)
+        else:
             stored = {key: value for key, value in stored.items() if key == "delay"}
+            if settings.programs:
+                settings.choose(next(iter(settings.programs)))
+        if settings.soil_level is None:
+            # The program has no soil levels, whatever was stored.
+            stored.pop("soil_level", None)
         for setting, value in stored.items():
             settings.set(setting, value)
-        if last is not None and last.state in settings.programs:
-            settings.choose(last.state, with_its_values=False)
-        elif settings.programs:
-            settings.choose(next(iter(settings.programs)))
+
+
+class CandyHooverSoilLevelSelect(CandyHooverStartSettingEntity, SelectEntity):
+    """Chooses how soiled the laundry is, for programs that take it into account.
+
+    It starts on the level the chosen program was saved with. The program
+    selector keeps it across a restart, with the other settings.
+    """
+
+    _attr_options = list(SOIL_LEVELS)
+
+    @property
+    def available(self) -> bool:
+        """Return whether the chosen program has soil levels."""
+        return self.coordinator.start_settings.soil_level is not None
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the chosen level, or None for a number without a name."""
+        number = self.coordinator.start_settings.soil_level
+        return next((name for name, n in SOIL_LEVELS.items() if n == number), None)
+
+    async def async_select_option(self, option: str) -> None:
+        """Choose a soil level."""
+        self.coordinator.start_settings.set("soil_level", SOIL_LEVELS[option])

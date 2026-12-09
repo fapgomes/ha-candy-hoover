@@ -1,0 +1,172 @@
+"""Programs the integration already knows, so that nobody has to type them in.
+
+The machine does not list its programs, and their numbers and codes are not
+printed anywhere. Each program here was read from a real machine while the
+manufacturer's app scheduled it, so its values are the ones that app starts it
+with.
+
+Numbers and codes belong to a model: the same pair may be another program on
+another machine. The machine does not report its model either, so its owner
+says which one it is.
+
+The program names are the English ones. The translation files carry them in
+every language, under selector.known_program, and that is where other
+languages go. A program that several models have uses the same key in all.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.translation import async_get_translations
+
+from .const import DOMAIN
+from .programs import Program
+
+TRANSLATION_KEY = "known_program"
+
+
+@dataclass(frozen=True, kw_only=True)
+class KnownProgram:
+    """A program as the machine reported it."""
+
+    key: str
+    name: str
+    program: int
+    program_code: int
+    temperature: int
+    spin_speed: int
+    # None where the machine reported no soil level: sent none, it reports
+    # the same.
+    soil_level: int | None = None
+    duration: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class KnownModel:
+    """A model and the programs read from it.
+
+    The name is the one printed on the machine, the same in every language.
+    """
+
+    key: str
+    name: str
+    programs: tuple[KnownProgram, ...]
+
+
+_HOOVER_WASHER_DRYER: tuple[KnownProgram, ...] = (
+    KnownProgram(
+        key="total_care",
+        name="Total Care",
+        program=10,
+        program_code=18,
+        temperature=30,
+        spin_speed=1000,
+        duration=120,
+    ),
+    KnownProgram(
+        key="eco_20",
+        name="Eco 20 °C",
+        program=1,
+        program_code=11,
+        temperature=20,
+        spin_speed=1000,
+        soil_level=2,
+        duration=127,
+    ),
+    KnownProgram(
+        key="delicates",
+        name="Delicates",
+        program=2,
+        program_code=4,
+        temperature=30,
+        spin_speed=400,
+        duration=56,
+    ),
+    KnownProgram(
+        key="rinse",
+        name="Rinse",
+        program=3,
+        program_code=35,
+        temperature=0,
+        spin_speed=1000,
+        duration=28,
+    ),
+    KnownProgram(
+        key="drain_spin",
+        name="Drain + Spin",
+        program=4,
+        program_code=129,
+        temperature=0,
+        spin_speed=1000,
+        duration=10,
+    ),
+    # Read while it ran, with 27 minutes left: the duration is the one in its
+    # name.
+    KnownProgram(
+        key="rapid_30",
+        name="Rapid 30 min",
+        program=13,
+        program_code=71,
+        temperature=30,
+        spin_speed=1000,
+        duration=30,
+    ),
+)
+
+KNOWN_MODELS: tuple[KnownModel, ...] = (
+    KnownModel(
+        key="hoover_washer_dryer",
+        # Its exact model is still to be identified.
+        name="Hoover washer-dryer with auto dosing",
+        programs=_HOOVER_WASHER_DRYER,
+    ),
+)
+
+
+async def async_known_programs_to_add(
+    hass: HomeAssistant, model: KnownModel, saved: Iterable[Program]
+) -> dict[str, Program]:
+    """Return, by key, the programs of a model that are not saved yet.
+
+    Each comes under its name in the language of Home Assistant, or in English
+    where that language has none. A program is left out when the same program
+    of the machine is saved already, whatever its owner called it, and when its
+    name is taken, as names tell programs apart in the selector.
+    """
+    saved = list(saved)
+    numbers = {(program.program, program.program_code) for program in saved}
+    names = {program.name.casefold() for program in saved}
+    texts = await async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    prefix = f"component.{DOMAIN}.selector.{TRANSLATION_KEY}.options."
+    to_add: dict[str, Program] = {}
+    for known in model.programs:
+        name = texts.get(prefix + known.key, known.name)
+        if (known.program, known.program_code) in numbers or name.casefold() in names:
+            continue
+        to_add[known.key] = Program(
+            name=name,
+            program=known.program,
+            program_code=known.program_code,
+            temperature=known.temperature,
+            spin_speed=known.spin_speed,
+            soil_level=known.soil_level,
+            duration=known.duration,
+        )
+    return to_add
+
+
+async def async_models_with_programs_to_add(
+    hass: HomeAssistant, saved: Iterable[Program]
+) -> dict[str, KnownModel]:
+    """Return, by key, the models that still have a program to offer."""
+    saved = list(saved)
+    return {
+        model.key: model
+        for model in KNOWN_MODELS
+        if await async_known_programs_to_add(hass, model, saved)
+    }

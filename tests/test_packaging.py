@@ -6,10 +6,12 @@ import struct
 
 import yaml
 
+from custom_components.candy_hoover.binary_sensor import TANK_WARNINGS
 from custom_components.candy_hoover.button import BUTTONS, START
 from custom_components.candy_hoover.config_flow import PROGRAM_SCHEMA
+from custom_components.candy_hoover.known_programs import KNOWN_MODELS
 from custom_components.candy_hoover.number import NUMBERS
-from custom_components.candy_hoover.select import PROGRAM
+from custom_components.candy_hoover.select import PROGRAM, SOIL_LEVEL, SOIL_LEVELS
 from custom_components.candy_hoover.sensor import PROGRAM_DURATION, SENSORS
 from custom_components.candy_hoover.switch import SWITCHES
 
@@ -74,10 +76,12 @@ def test_sensor_names_are_translated():
 def test_control_names_are_translated():
     controls = [
         ("select", PROGRAM),
+        ("select", SOIL_LEVEL),
         ("button", START),
         ("sensor", PROGRAM_DURATION),
         *(("number", description) for description in NUMBERS),
         *(("switch", description) for description in SWITCHES),
+        *(("binary_sensor", description) for description in TANK_WARNINGS),
         *(("button", d) for descriptions in BUTTONS.values() for d in descriptions),
     ]
     icons = load(INTEGRATION / "icons.json")["entity"]
@@ -92,6 +96,21 @@ def test_control_names_are_translated():
             assert icons[platform][key]["default"].startswith("mdi:"), (platform, key)
 
 
+def test_soil_levels_are_translated():
+    for language in ("en", "pt"):
+        texts = load(INTEGRATION / "translations" / f"{language}.json")
+        states = texts["entity"]["select"]["soil_level"]["state"]
+        assert set(states) == set(SOIL_LEVELS), language
+        assert all(states.values()), language
+
+
+def test_start_warnings_are_translated():
+    for language in ("en", "pt"):
+        texts = load(INTEGRATION / "translations" / f"{language}.json")["exceptions"]
+        for key in ("detergent_tank_empty", "softener_tank_empty", "tanks_empty"):
+            assert texts[key]["message"], (language, key)
+
+
 def test_options_flow_texts_are_translated():
     fields = {str(key) for key in PROGRAM_SCHEMA.schema}
     for language in ("en", "pt"):
@@ -99,9 +118,15 @@ def test_options_flow_texts_are_translated():
         steps = options["step"]
         assert set(steps["init"]["menu_options"]) == {
             "add_program",
+            "add_known_programs",
             "edit_program",
             "remove_program",
         }
+        assert set(steps["add_known_programs"]["data"]) == {"model"}
+        assert steps["add_known_programs"]["description"], language
+        of_model = steps["add_known_programs_of_model"]
+        assert set(of_model["data"]) == {"programs"}
+        assert "{model}" in of_model["description"], language
         for step in ("add_program", "edit_program_details"):
             assert set(steps[step]["data"]) == fields, (language, step)
             assert set(steps[step]["data_description"]) == fields, (language, step)
@@ -113,6 +138,21 @@ def test_options_flow_texts_are_translated():
             "spin_speed_step",
         }
         assert all(step["title"] for step in steps.values()), language
+
+
+def test_known_program_names_are_english_by_default_and_translated():
+    def names(language):
+        texts = load(INTEGRATION / "translations" / f"{language}.json")
+        return texts["selector"]["known_program"]["options"]
+
+    # A program that several models have goes by one name in all of them.
+    english = {}
+    for model in KNOWN_MODELS:
+        for program in model.programs:
+            assert english.setdefault(program.key, program.name) == program.name
+    assert names("en") == english
+    assert set(names("pt")) == set(names("en"))
+    assert all(names("pt").values())
 
 
 def test_manifest_meets_hacs_requirements():

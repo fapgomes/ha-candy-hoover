@@ -1,7 +1,10 @@
 """Tests for choosing a saved program in Home Assistant and starting it."""
 
+from datetime import timedelta
+
 import aiohttp
 from homeassistant.core import State
+from homeassistant.exceptions import ServiceValidationError
 import pytest
 from pytest_homeassistant_custom_component.common import (
     mock_restore_cache_with_extra_data,
@@ -225,12 +228,12 @@ async def test_start_is_unavailable_unless_the_machine_is_idle_and_listening(
     assert writes(aioclient_mock) == []
 
 
-def remembered(program):
+def remembered(program, **more):
     """What the selector stored before a restart, settings included."""
     return [
         (
             State("select.washing_machine_program", program),
-            {"temperature": 30, "spin_speed": 600, "delay": 120},
+            {"temperature": 30, "spin_speed": 600, "delay": 120} | more,
         )
     ]
 
@@ -317,3 +320,172 @@ async def test_no_duration_sensor_for_other_appliances(hass, aioclient_mock):
     entry = make_entry(ApplianceType.DISHWASHER)
     await setup_entry(hass, entry)
     assert entity_id_of(hass, entry, "sensor", "program_duration") is None
+
+
+ECO = {
+    "name": "Eco 20 °C",
+    "program": 1,
+    "program_code": 11,
+    "temperature": 20,
+    "spin_speed": 1000,
+    "soil_level": 2,
+    "duration": 127,
+}
+
+
+def soil_level(hass, entry):
+    return state_of(hass, entry, "select", "soil_level")
+
+
+async def choose_soil_level(hass, entry, option):
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id_of(hass, entry, "select", "soil_level"), "option": option},
+        blocking=True,
+    )
+
+
+async def test_soil_level_is_the_one_of_the_chosen_program(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock)
+    # All in one was saved without a soil level: it has none to choose.
+    assert soil_level(hass, entry).state == "unavailable"
+    await choose(hass, entry, "Rapid 30'")
+    state = soil_level(hass, entry)
+    assert (state.state, state.attributes["options"]) == (
+        "normal",
+        ["light", "normal", "heavy"],
+    )
+
+
+async def test_start_sends_the_soil_level_that_was_chosen(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock)
+    await choose(hass, entry, "Rapid 30'")
+    await choose_soil_level(hass, entry, "heavy")
+    assert soil_level(hass, entry).state == "heavy"
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == ["StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10&SLevTgt=3"]
+    # Choosing a program again brings back the level it was saved with.
+    await choose(hass, entry, "All in one 59'")
+    await choose(hass, entry, "Rapid 30'")
+    assert soil_level(hass, entry).state == "normal"
+
+
+async def test_a_program_saved_with_soil_level_0_has_none(hass, aioclient_mock):
+    # 0 is what the machine reports for a program without soil levels.
+    entry = await set_up(hass, aioclient_mock, programs=(RAPID | {"soil_level": 0},))
+    assert soil_level(hass, entry).state == "unavailable"
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == ["StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10"]
+
+
+async def test_duration_is_only_known_for_the_soil_level_it_was_read_with(
+    hass, aioclient_mock
+):
+    # Seen on a real machine: the same program takes 127 minutes at one soil
+    # level and 92 at another.
+    entry = await set_up(hass, aioclient_mock, programs=(ECO,))
+    duration = lambda: state_of(hass, entry, "sensor", "program_duration").state
+    assert duration() == "127"
+    await choose_soil_level(hass, entry, "light")
+    assert duration() == "unknown"
+    await choose_soil_level(hass, entry, "normal")
+    assert duration() == "127"
+
+
+async def test_soil_level_survives_a_restart(hass, aioclient_mock):
+    mock_restore_cache_with_extra_data(hass, remembered("Rapid 30'", soil_level=3))
+    entry = await set_up(hass, aioclient_mock)
+    assert soil_level(hass, entry).state == "heavy"
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == ["StSt=1&DelVl=4&PrNm=5&TmpTgt=30&SpdTgt=6&SLevTgt=3"]
+
+
+async def test_choices_stored_before_soil_levels_take_the_one_of_the_program(
+    hass, aioclient_mock
+):
+    mock_restore_cache_with_extra_data(hass, remembered("Rapid 30'"))
+    entry = await set_up(hass, aioclient_mock)
+    assert soil_level(hass, entry).state == "normal"
+    assert settings(hass, entry) == (30, 600, 2)
+
+
+async def test_a_stored_soil_level_is_dropped_for_a_program_without_one(
+    hass, aioclient_mock
+):
+    mock_restore_cache_with_extra_data(hass, remembered("Low dry heat", soil_level=3))
+    entry = await set_up(hass, aioclient_mock)
+    assert soil_level(hass, entry).state == "unavailable"
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [
+        "StSt=1&DelVl=4&PrNm=13&PrCode=71&TmpTgt=30&SpdTgt=6"
+    ]
+
+
+RAPID_START = "StSt=1&DelVl=0&PrNm=5&TmpTgt=30&SpdTgt=10&SLevTgt=2"
+
+
+@pytest.mark.parametrize(
+    ("status", "warning"),
+    [
+        ({"Det": "1", "DetWarn": "1", "Soft": "0", "SoftWarn": "0"}, "detergent_tank_empty"),
+        ({"Det": "0", "DetWarn": "0", "Soft": "1", "SoftWarn": "1"}, "softener_tank_empty"),
+        ({"Det": "1", "DetWarn": "1", "Soft": "1", "SoftWarn": "1"}, "tanks_empty"),
+        # A tank the machine is not dosing from does not count.
+        ({"Det": "1", "DetWarn": "1", "Soft": "0", "SoftWarn": "1"}, "detergent_tank_empty"),
+    ],
+)
+async def test_start_warns_of_an_empty_tank_and_goes_ahead_when_pressed_again(
+    hass, aioclient_mock, status, warning
+):
+    # The machine's own app asks the same before it starts.
+    entry = await set_up(hass, aioclient_mock, programs=(RAPID,), **status)
+    with pytest.raises(ServiceValidationError) as raised:
+        await press_start(hass, entry)
+    assert raised.value.translation_key == warning
+    assert writes(aioclient_mock) == []
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [RAPID_START]
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        {"Det": "1", "DetWarn": "0", "Soft": "1", "SoftWarn": "0"},
+        # Empty, but the detergent goes in by hand.
+        {"Det": "0", "DetWarn": "1", "Soft": "0", "SoftWarn": "1"},
+    ],
+)
+async def test_start_does_not_warn_while_no_dosing_tank_is_empty(
+    hass, aioclient_mock, status
+):
+    entry = await set_up(hass, aioclient_mock, programs=(RAPID,), **status)
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [RAPID_START]
+
+
+async def test_pressing_again_only_counts_for_a_minute(hass, aioclient_mock, freezer):
+    entry = await set_up(
+        hass, aioclient_mock, programs=(RAPID,), Det="1", DetWarn="1"
+    )
+    with pytest.raises(ServiceValidationError):
+        await press_start(hass, entry)
+    freezer.tick(timedelta(seconds=61))
+    with pytest.raises(ServiceValidationError):
+        await press_start(hass, entry)
+    assert writes(aioclient_mock) == []
+    freezer.tick(timedelta(seconds=59))
+    await press_start(hass, entry)
+    assert writes(aioclient_mock) == [RAPID_START]
+
+
+async def test_every_start_warns_anew(hass, aioclient_mock):
+    entry = await set_up(
+        hass, aioclient_mock, programs=(RAPID,), Det="1", DetWarn="1"
+    )
+    with pytest.raises(ServiceValidationError):
+        await press_start(hass, entry)
+    await press_start(hass, entry)
+    with pytest.raises(ServiceValidationError):
+        await press_start(hass, entry)
+    assert writes(aioclient_mock) == [RAPID_START]

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any
+
+from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import CandyHooverCoordinator
+from .coordinator import CandyHooverConfigEntry, CandyHooverCoordinator
 
 
 class CandyHooverEntity(CoordinatorEntity[CandyHooverCoordinator]):
@@ -50,3 +54,33 @@ class CandyHooverStartSettingEntity(CandyHooverEntity):
                 self.async_write_ha_state
             )
         )
+
+
+@callback
+def async_add_once_status_known(
+    entry: CandyHooverConfigEntry, add: Callable[[Any], None]
+) -> None:
+    """Call add with the first status the appliance sends.
+
+    Some entities only exist on machines that report a certain field, and only
+    the status tells. A machine that is off when Home Assistant starts gets
+    them when it first answers.
+    """
+    coordinator = entry.runtime_data
+    waiting: list[CALLBACK_TYPE] = []
+
+    @callback
+    def stop_waiting() -> None:
+        while waiting:
+            waiting.pop()()
+
+    @callback
+    def add_once_known() -> None:
+        if coordinator.data is None or not coordinator.last_update_success:
+            return
+        stop_waiting()
+        add(coordinator.data)
+
+    waiting.append(coordinator.async_add_listener(add_once_known))
+    entry.async_on_unload(stop_waiting)
+    add_once_known()

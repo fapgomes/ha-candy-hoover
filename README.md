@@ -85,15 +85,17 @@ Washing machine:
 | Program | Sensor | Number of the selected program |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm |
-| Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved |
+| Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved; unknown once another soil level is chosen |
 | Program code | Sensor (diagnostic) | Code of the selected program, needed to start it from Home Assistant |
 | Error code | Sensor (diagnostic) | Code the machine reports; 0 when there is no error |
 | Remote control | Binary sensor | On when the machine accepts commands |
 | Program | Select | The saved program to start; see [Programs](#programs) |
 | Temperature | Number | Temperature the chosen program is started with, in °C |
 | Spin speed (rpm) | Number | Spin speed the chosen program is started with |
+| Soil level | Select | Light, normal or heavy, for a chosen program that was saved with a soil level; unavailable for the others |
 | Start delay | Number | Hours to wait before the program starts, in steps of half an hour |
-| Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen |
+| Start | Button | Starts the chosen program; available while the machine is idle and a program is chosen. Warns first when a tank the machine doses from is empty |
+| Detergent tank empty, Softener tank empty | Binary sensors | On machines with dosing tanks: on when the machine reports the tank as used up |
 | Detergent auto dosing, Softener auto dosing | Switches (configuration) | On machines with dosing tanks: whether the machine doses from each tank. A setting of the machine, kept for every program that follows |
 | Pause | Button | Available while a program is running |
 | Resume | Button | Available while a program is paused |
@@ -125,16 +127,49 @@ A machine in remote control reports the last program it was sent, not the
 position of its dial. A program scheduled from the manufacturer's app is
 reported as well, so that is another way to bring one into the form.
 
+### Known programs
+
+**Configure** also offers **Add known programs**. The numbers and codes of a
+program belong to a model, and the machine does not report which model it is,
+so you first choose yours. Then tick the programs you want: they are saved with
+the values the manufacturer's app uses, read from a real machine while that app
+started them. Their names come in the language of Home Assistant where there is
+a translation, and can be changed afterwards.
+
+Programs are known for one machine so far, a Hoover washer-dryer with auto
+dosing whose exact model is still to be identified. The first time you start
+one of them, check on the machine that it is the program you expected.
+
+| Program | Number | Code | Temperature | Spin speed | Soil level | Duration |
+| --- | --- | --- | --- | --- | --- | --- |
+| Total Care | 10 | 18 | 30 °C | 1000 rpm | | 120 min |
+| Eco 20 °C | 1 | 11 | 20 °C | 1000 rpm | 2 | 127 min |
+| Delicates | 2 | 4 | 30 °C | 400 rpm | | 56 min |
+| Rinse | 3 | 35 | | 1000 rpm | | 28 min |
+| Drain + Spin | 4 | 129 | | 1000 rpm | | 10 min |
+| Rapid 30 min | 13 | 71 | 30 °C | 1000 rpm | | 30 min |
+
+If your model is not in the list, add your programs one by one as described
+above. To have them included here, open an issue with the model and the values
+the form shows for each program.
+
+### Your own variants
+
 To make a variant of a program, such as a hotter one, save it again under
 another name with the same number and code and your own values. The number and
 the code always have to be those of a program the machine has.
 
 To start one, enable remote control on the machine, choose the program in the
 **Program** selector of the device page and press **Start**. The selector
-starts on the first saved program. Choosing a program fills in the temperature
-and the spin speed it was saved with; change them, and the start delay, before
-pressing **Start** if you want something else. These choices are kept in Home
-Assistant, and the machine only learns of them when it is started.
+starts on the first saved program. Choosing a program fills in the temperature,
+the spin speed and the soil level it was saved with; change them, and the start
+delay, before pressing **Start** if you want something else. These choices are
+kept in Home Assistant, and the machine only learns of them when it is started.
+
+When the machine doses from a tank that it reports as empty, **Start** does not
+start at once: it shows a warning, as the manufacturer's app does. Refill the
+tank or switch its auto dosing off, or press **Start** again within a minute to
+start anyway.
 
 ## Starting a program from an automation
 
@@ -169,7 +204,9 @@ fall back to the usual values of the program: sent neither, it washes cold and
 does not spin. For a drying program, send 0 for both. The soil level changes
 the wash too: without it, one machine ran a shorter program than the one its
 own app starts. The machine is not asked
-whether a value suits the program, so choose values the program allows.
+whether a value suits the program, so choose values the program allows. The
+action does not warn of an empty tank; the **Detergent tank empty** and
+**Softener tank empty** sensors can be used as conditions.
 
 To find the numbers of a program, select it on the machine: the **Program** and
 **Program code** sensors show them.

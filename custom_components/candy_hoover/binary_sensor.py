@@ -7,16 +7,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api.const import ApplianceType
 from .coordinator import CandyHooverConfigEntry
-from .entity import CandyHooverEntity
+from .entity import CandyHooverEntity, async_add_once_status_known
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -40,6 +41,23 @@ BINARY_SENSORS: dict[
 }
 
 
+# Only for washing machines with tanks that dose by themselves.
+TANK_WARNINGS: tuple[CandyHooverBinarySensorDescription, ...] = (
+    CandyHooverBinarySensorDescription(
+        key="detergent_tank_empty",
+        translation_key="detergent_tank_empty",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda status: status.detergent_tank_empty,
+    ),
+    CandyHooverBinarySensorDescription(
+        key="softener_tank_empty",
+        translation_key="softener_tank_empty",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda status: status.softener_tank_empty,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CandyHooverConfigEntry,
@@ -51,6 +69,18 @@ async def async_setup_entry(
         CandyHooverBinarySensor(coordinator, description)
         for description in BINARY_SENSORS.get(coordinator.appliance_type, ())
     )
+    if coordinator.appliance_type != ApplianceType.WASHING_MACHINE:
+        return
+
+    @callback
+    def add_tank_warnings(status: Any) -> None:
+        if status.detergent_tank_empty is not None:
+            async_add_entities(
+                CandyHooverBinarySensor(coordinator, description)
+                for description in TANK_WARNINGS
+            )
+
+    async_add_once_status_known(entry, add_tank_warnings)
 
 
 class CandyHooverBinarySensor(CandyHooverEntity, BinarySensorEntity):

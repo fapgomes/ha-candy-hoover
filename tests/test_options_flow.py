@@ -61,7 +61,10 @@ async def test_menu_only_offers_adding_while_there_are_no_programs(
     hass, aioclient_mock
 ):
     entry = await set_up(hass, aioclient_mock)
-    assert (await open_menu(hass, entry))["menu_options"] == ["add_program"]
+    assert (await open_menu(hass, entry))["menu_options"] == [
+        "add_program",
+        "add_known_programs",
+    ]
 
 
 async def test_menu_offers_changing_and_removing_once_there_are_programs(
@@ -70,6 +73,7 @@ async def test_menu_offers_changing_and_removing_once_there_are_programs(
     entry = await set_up(hass, aioclient_mock, ALL_IN_ONE)
     assert (await open_menu(hass, entry))["menu_options"] == [
         "add_program",
+        "add_known_programs",
         "edit_program",
         "remove_program",
     ]

@@ -25,6 +25,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -53,6 +54,12 @@ from .const import (
     MAX_SPIN_SPEED,
     MAX_TEMPERATURE,
 )
+from .known_programs import (
+    TRANSLATION_KEY,
+    KnownModel,
+    async_known_programs_to_add,
+    async_models_with_programs_to_add,
+)
 from .programs import Program, saved_programs
 
 _SCHEMES = ("http://", "https://")
@@ -61,6 +68,7 @@ HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
 KEY_SCHEMA = probatio.Schema({probatio.Required(CONF_KEY): str})
 
 CONF_SELECTED = "selected"
+CONF_MODEL = "model"
 
 
 def _whole_number(**limits: Any) -> NumberSelector:
@@ -241,15 +249,19 @@ class CandyHooverOptionsFlow(OptionsFlowWithReload):
     """
 
     def __init__(self) -> None:
-        """Start with no program picked for editing."""
+        """Start with no program picked for editing and no model chosen."""
         self._editing: Program | None = None
+        self._model: KnownModel | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer what can be done with the programs there are."""
+        programs = saved_programs(self.config_entry)
         menu = ["add_program"]
-        if saved_programs(self.config_entry):
+        if await async_models_with_programs_to_add(self.hass, programs):
+            menu.append("add_known_programs")
+        if programs:
             menu += ["edit_program", "remove_program"]
         return self.async_show_menu(step_id="init", menu_options=menu)
 
@@ -269,6 +281,63 @@ class CandyHooverOptionsFlow(OptionsFlowWithReload):
                 PROGRAM_SCHEMA, user_input or await self._selected_on_the_machine()
             ),
             errors=errors,
+        )
+
+    async def async_step_add_known_programs(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which model the machine is, as it does not say."""
+        models = await async_models_with_programs_to_add(
+            self.hass, saved_programs(self.config_entry)
+        )
+        if user_input is not None:
+            self._model = models[user_input[CONF_MODEL]]
+            return await self.async_step_add_known_programs_of_model()
+        return self.async_show_form(
+            step_id="add_known_programs",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_MODEL): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=key, label=model.name)
+                                for key, model in models.items()
+                            ],
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_add_known_programs_of_model(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Save the chosen ones of the programs known for the model."""
+        model = self._model
+        assert model is not None
+        programs = saved_programs(self.config_entry)
+        to_add = await async_known_programs_to_add(self.hass, model, programs)
+        if user_input is not None:
+            chosen = set(user_input[CONF_PROGRAMS])
+            return self._save(
+                [*programs, *(p for key, p in to_add.items() if key in chosen)]
+            )
+        return self.async_show_form(
+            step_id="add_known_programs_of_model",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(CONF_PROGRAMS): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(to_add),
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                            translation_key=TRANSLATION_KEY,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"model": model.name},
         )
 
     async def async_step_edit_program(

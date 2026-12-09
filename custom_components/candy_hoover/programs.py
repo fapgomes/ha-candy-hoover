@@ -50,21 +50,36 @@ class StartSettings:
         self.temperature = 0
         self.spin_speed = 0
         self.delay = 0
+        # None while the chosen program has no soil levels.
+        self.soil_level: int | None = None
         self._listeners: list[CALLBACK_TYPE] = []
 
     @callback
-    def choose(self, name: str, *, with_its_values: bool = True) -> None:
+    def choose(self, name: str) -> None:
         """Choose a saved program, taking on the values it was saved with."""
         program = self.programs[name]
         self.program = program
-        if with_its_values:
-            self.temperature = program.temperature
-            self.spin_speed = program.spin_speed
+        self.temperature = program.temperature
+        self.spin_speed = program.spin_speed
+        # 0 is what a machine reports for a program without soil levels.
+        self.soil_level = program.soil_level or None
         self._notify()
+
+    @property
+    def duration(self) -> int | None:
+        """Return the minutes the chosen program takes, where that is known.
+
+        The duration was read with the soil level the program was saved with,
+        and another soil level makes it another.
+        """
+        program = self.program
+        if program is None or self.soil_level != (program.soil_level or None):
+            return None
+        return program.duration
 
     @callback
     def set(self, setting: str, value: int) -> None:
-        """Change the temperature, the spin speed or the delay."""
+        """Change the temperature, the spin speed, the delay or the soil level."""
         setattr(self, setting, value)
         self._notify()
 

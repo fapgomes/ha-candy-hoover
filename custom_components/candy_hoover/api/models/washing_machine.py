@@ -55,6 +55,8 @@ class WashingMachineStatus:
     # None on a machine without tanks that dose by themselves.
     detergent_auto_dosing: bool | None
     softener_auto_dosing: bool | None
+    detergent_tank_empty: bool | None
+    softener_tank_empty: bool | None
 
 
 def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
@@ -76,4 +78,6 @@ def parse(data: Mapping[str, Any]) -> WashingMachineStatus:
         soil_level=opt_int(data, "SLevel"),
         detergent_auto_dosing=flag(data, "Det"),
         softener_auto_dosing=flag(data, "Soft"),
+        detergent_tank_empty=flag(data, "DetWarn"),
+        softener_tank_empty=flag(data, "SoftWarn"),
     )

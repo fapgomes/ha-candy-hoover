@@ -176,11 +176,11 @@ class CandyHooverProgramDurationSensor(CandyHooverStartSettingEntity, SensorEnti
     """How long the program chosen in Home Assistant takes.
 
     It is the duration the machine reported when the program was saved, so it
-    is unknown for a program saved without one.
+    is unknown for a program saved without one, and once another soil level
+    is chosen.
     """
 
     @property
     def native_value(self) -> int | None:
         """Return the minutes the chosen program was saved with."""
-        program = self.coordinator.start_settings.program
-        return program.duration if program else None
+        return self.coordinator.start_settings.duration

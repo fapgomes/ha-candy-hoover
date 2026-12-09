@@ -50,6 +50,7 @@
         "description": "The machine does not list its programs. Save here, under names of your choice, the ones you want to start from Home Assistant.",
         "menu_options": {
           "add_program": "Add a program",
+          "add_known_programs": "Add known programs",
           "edit_program": "Change a program",
           "remove_program": "Remove programs"
         }
@@ -74,6 +75,20 @@
           "spin_speed": "The spin speed the program gets when you choose it, in rpm, in steps of 100. 0 is no spin, and the value for a drying program.",
           "soil_level": "As the machine reports it for this program: on one machine 2 is its normal level. Leave empty for a program without soil levels.",
           "duration": "Minutes the program takes, as the machine reported them. Only shown in Home Assistant, not sent to the machine."
+        }
+      },
+      "add_known_programs": {
+        "title": "Known programs",
+        "description": "The machine does not report its model, and the numbers of a program on one model may be another program on a different one. Choose the model printed on your machine. If it is not here, add your programs one by one instead.",
+        "data": {
+          "model": "Model"
+        }
+      },
+      "add_known_programs_of_model": {
+        "title": "Known programs",
+        "description": "Programs of the {model}, read from the machine while its own app started them, with the temperature, the spin speed, the soil level and the duration that app uses. The first time you start one, check on the machine that it is the program you expected.",
+        "data": {
+          "programs": "Programs to add"
         }
       },
       "edit_program": {
@@ -117,10 +132,28 @@
       "spin_speed_step": "The spin speed goes in steps of 100 rpm."
     }
   },
+  "selector": {
+    "known_program": {
+      "options": {
+        "total_care": "Total Care",
+        "eco_20": "Eco 20 °C",
+        "delicates": "Delicates",
+        "rinse": "Rinse",
+        "drain_spin": "Drain + Spin",
+        "rapid_30": "Rapid 30 min"
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
       "remote_control": {
         "name": "Remote control"
+      },
+      "detergent_tank_empty": {
+        "name": "Detergent tank empty"
+      },
+      "softener_tank_empty": {
+        "name": "Softener tank empty"
       }
     },
     "button": {
@@ -148,6 +181,14 @@
     "select": {
       "program": {
         "name": "Program"
+      },
+      "soil_level": {
+        "name": "Soil level",
+        "state": {
+          "light": "Light",
+          "normal": "Normal",
+          "heavy": "Heavy"
+        }
       }
     },
     "sensor": {
@@ -235,6 +276,9 @@
     "command_failed": {
       "message": "The command failed: {error}"
     },
+    "detergent_tank_empty": {
+      "message": "The machine reports the detergent tank as empty. Refill it or switch its auto dosing off. To start anyway, press Start again within a minute."
+    },
     "device_not_found": {
       "message": "The chosen device does not belong to the Candy and Hoover Appliances integration."
     },
@@ -246,6 +290,12 @@
     },
     "remote_control_off": {
       "message": "Remote control is off on the machine. Turn its dial to the remote control position and try again."
+    },
+    "softener_tank_empty": {
+      "message": "The machine reports the softener tank as empty. Refill it or switch its auto dosing off. To start anyway, press Start again within a minute."
+    },
+    "tanks_empty": {
+      "message": "The machine reports the detergent and softener tanks as empty. Refill them or switch their auto dosing off. To start anyway, press Start again within a minute."
     }
   },
   "services": {

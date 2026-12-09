@@ -48,6 +48,8 @@ def test_parse_running_washing_machine():
         soil_level=None,
         detergent_auto_dosing=None,
         softener_auto_dosing=None,
+        detergent_tank_empty=None,
+        softener_tank_empty=None,
     )
 
 
@@ -194,3 +196,10 @@ def test_parse_soil_level():
     doc = json.loads(WM)
     doc["statusLavatrice"]["SLevel"] = "2"
     assert parse_status(doc).soil_level == 2
+
+
+def test_parse_tank_warnings():
+    doc = json.loads(WM)
+    doc["statusLavatrice"].update(DetWarn="1", SoftWarn="0")
+    status = parse_status(doc)
+    assert (status.detergent_tank_empty, status.softener_tank_empty) == (True, False)

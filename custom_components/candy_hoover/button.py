@@ -4,14 +4,18 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .api.commands import PAUSE, RESUME, STOP, start
 from .api.const import ApplianceType
 from .api.models.common import MachineState
+from .const import DOMAIN
 from .coordinator import CandyHooverConfigEntry
 from .entity import CandyHooverEntity
 
@@ -47,6 +51,9 @@ BUTTONS: dict[ApplianceType, tuple[CandyHooverButtonDescription, ...]] = {
 
 
 START = ButtonEntityDescription(key="start", translation_key="start")
+
+# How long a warning stays answered: pressing Start again within it goes ahead.
+CONFIRMATION_WINDOW = timedelta(minutes=1)
 
 
 async def async_setup_entry(
@@ -87,7 +94,14 @@ class CandyHooverButton(CandyHooverEntity, ButtonEntity):
 
 
 class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
-    """Starts the program chosen in Home Assistant, with its settings."""
+    """Starts the program chosen in Home Assistant, with its settings.
+
+    Like the machine's own app, it first warns when a tank the machine doses
+    from is empty. A button cannot ask a question, so the warning is an error
+    and pressing again within a minute is the answer to go ahead.
+    """
+
+    _warned_at: datetime | None = None
 
     @property
     def available(self) -> bool:
@@ -111,10 +125,18 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        """Send the chosen program, temperature, spin speed and delay."""
+        """Send the chosen program with its settings, after any warning."""
         settings = self.coordinator.start_settings
         program = settings.program
         assert program is not None
+        warning = self._warning()
+        now = dt_util.utcnow()
+        warned_at, self._warned_at = self._warned_at, None
+        if warning and (warned_at is None or now - warned_at > CONFIRMATION_WINDOW):
+            self._warned_at = now
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=warning
+            )
         await self.coordinator.async_send_command(
             start(
                 program.program,
@@ -122,6 +144,19 @@ class CandyHooverStartButton(CandyHooverEntity, ButtonEntity):
                 temperature=settings.temperature,
                 spin_speed=settings.spin_speed,
                 delay=settings.delay,
-                soil_level=program.soil_level,
+                soil_level=settings.soil_level,
             )
         )
+
+    def _warning(self) -> str | None:
+        """Return what there is to warn of before starting, if anything."""
+        status = self.coordinator.data
+        detergent = status.detergent_auto_dosing and status.detergent_tank_empty
+        softener = status.softener_auto_dosing and status.softener_tank_empty
+        if detergent and softener:
+            return "tanks_empty"
+        if detergent:
+            return "detergent_tank_empty"
+        if softener:
+            return "softener_tank_empty"
+        return None

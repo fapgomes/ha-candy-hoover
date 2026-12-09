@@ -1,0 +1,169 @@
+"""Tests for the programs the integration already knows, model by model.
+
+They were read from a real washer-dryer while its own app scheduled each one,
+so these are the values that app starts them with. Numbers and codes belong to
+a model, so a person first says which model theirs is.
+"""
+
+import re
+
+from homeassistant.data_entry_flow import FlowResultType
+import pytest
+
+from custom_components.candy_hoover.const import MAX_SPIN_SPEED, MAX_TEMPERATURE
+from custom_components.candy_hoover.known_programs import KNOWN_MODELS
+
+from . import ALL_IN_ONE
+from .test_options_flow import go, open_menu, set_up, submit
+
+STEP = "add_known_programs"
+PROGRAMS_STEP = "add_known_programs_of_model"
+# The only model there is so far.
+MODEL = KNOWN_MODELS[0]
+
+
+def saved(name, program, program_code, temperature, spin_speed, soil_level, duration):
+    return {
+        "name": name,
+        "program": program,
+        "program_code": program_code,
+        "temperature": temperature,
+        "spin_speed": spin_speed,
+        "soil_level": soil_level,
+        "duration": duration,
+    }
+
+
+TOTAL_CARE = saved("Total Care", 10, 18, 30, 1000, None, 120)
+ECO_20 = saved("Eco 20 °C", 1, 11, 20, 1000, 2, 127)
+DELICATES = saved("Delicates", 2, 4, 30, 400, None, 56)
+RINSE = saved("Rinse", 3, 35, 0, 1000, None, 28)
+DRAIN_SPIN = saved("Drain + Spin", 4, 129, 0, 1000, None, 10)
+RAPID_30 = saved("Rapid 30 min", 13, 71, 30, 1000, None, 30)
+EVERY = [TOTAL_CARE, ECO_20, DELICATES, RINSE, DRAIN_SPIN, RAPID_30]
+EVERY_KEY = ["total_care", "eco_20", "delicates", "rinse", "drain_spin", "rapid_30"]
+
+
+def offered(form):
+    (field,) = form["data_schema"].schema.values()
+    return field.config["options"]
+
+
+async def programs_of(hass, entry, model=MODEL.key):
+    """Open the list of known programs of a model."""
+    form = await submit(hass, await go(hass, entry, STEP), model=model)
+    assert (form["type"], form["step_id"]) == (FlowResultType.FORM, PROGRAMS_STEP)
+    return form
+
+
+async def test_form_first_asks_for_the_model(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock)
+    form = await go(hass, entry, STEP)
+    assert [str(key) for key in form["data_schema"].schema] == ["model"]
+    # Models go by the name printed on the machine, the same in every language.
+    assert offered(form) == [
+        {"value": model.key, "label": model.name} for model in KNOWN_MODELS
+    ]
+
+
+async def test_form_then_offers_the_programs_of_that_model_by_translated_name(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock)
+    form = await programs_of(hass, entry)
+    assert form["description_placeholders"] == {"model": MODEL.name}
+    (field,) = form["data_schema"].schema.values()
+    assert [str(key) for key in form["data_schema"].schema] == ["programs"]
+    assert field.config["options"] == EVERY_KEY
+    assert field.config["multiple"] is True
+    assert field.config["translation_key"] == "known_program"
+
+
+async def test_adding_them_all_saves_what_the_machine_reported(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock)
+    await submit(hass, await programs_of(hass, entry), programs=EVERY_KEY)
+    assert entry.options == {"programs": EVERY}
+
+
+async def test_chosen_ones_go_after_the_saved_ones_in_the_order_of_the_list(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock, ALL_IN_ONE)
+    await submit(hass, await programs_of(hass, entry), programs=["rinse", "eco_20"])
+    assert entry.options == {"programs": [ALL_IN_ONE, ECO_20, RINSE]}
+
+
+async def test_names_are_saved_in_the_language_of_home_assistant(
+    hass, aioclient_mock
+):
+    hass.config.language = "pt"
+    entry = await set_up(hass, aioclient_mock)
+    await submit(
+        hass,
+        await programs_of(hass, entry),
+        programs=["delicates", "rinse", "drain_spin", "rapid_30"],
+    )
+    assert [program["name"] for program in entry.options["programs"]] == [
+        "Delicados",
+        "Enxaguamento",
+        "Descarga + Centrifugação",
+        "Rápido 30 min.",
+    ]
+    # Only the name changes with the language.
+    assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
+
+
+async def test_names_fall_back_to_english_in_a_language_without_them(
+    hass, aioclient_mock
+):
+    hass.config.language = "de"
+    entry = await set_up(hass, aioclient_mock)
+    await submit(hass, await programs_of(hass, entry), programs=["rinse"])
+    assert entry.options == {"programs": [RINSE]}
+
+
+@pytest.mark.parametrize(
+    "already_saved",
+    [
+        # The same program of the machine, under a name of the owner's.
+        ECO_20 | {"name": "Everyday", "temperature": 40},
+        # Another program that took the name: two may not share one.
+        ALL_IN_ONE | {"name": "eco 20 °c"},
+    ],
+)
+async def test_a_program_that_is_already_saved_is_not_offered(
+    hass, aioclient_mock, already_saved
+):
+    entry = await set_up(hass, aioclient_mock, already_saved)
+    assert offered(await programs_of(hass, entry)) == [
+        "total_care",
+        "delicates",
+        "rinse",
+        "drain_spin",
+        "rapid_30",
+    ]
+
+
+async def test_menu_stops_offering_them_once_all_are_saved(hass, aioclient_mock):
+    entry = await set_up(hass, aioclient_mock, *EVERY)
+    assert (await open_menu(hass, entry))["menu_options"] == [
+        "add_program",
+        "edit_program",
+        "remove_program",
+    ]
+
+
+def test_known_programs_can_be_told_apart_and_saved():
+    assert len({model.key for model in KNOWN_MODELS}) == len(KNOWN_MODELS)
+    assert [program.key for program in MODEL.programs] == EVERY_KEY
+    for model in KNOWN_MODELS:
+        assert re.fullmatch(r"[a-z0-9_]+", model.key), model.key
+        programs = model.programs
+        assert len({program.key for program in programs}) == len(programs)
+        numbers = {(program.program, program.program_code) for program in programs}
+        assert len(numbers) == len(programs), model.key
+        for program in programs:
+            assert re.fullmatch(r"[a-z0-9_]+", program.key), program.key
+            assert 0 <= program.temperature <= MAX_TEMPERATURE, program.key
+            assert 0 <= program.spin_speed <= MAX_SPIN_SPEED, program.key
+            assert program.spin_speed % 100 == 0, program.key

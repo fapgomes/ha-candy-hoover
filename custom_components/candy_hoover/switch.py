@@ -6,13 +6,13 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api.commands import auto_dosing
 from .api.const import ApplianceType
 from .coordinator import CandyHooverConfigEntry
-from .entity import CandyHooverEntity
+from .entity import CandyHooverEntity, async_add_once_status_known
 
 # The key of a switch is also the field of the status it shows.
 SWITCHES: tuple[SwitchEntityDescription, ...] = (
@@ -43,28 +43,15 @@ async def async_setup_entry(
     if coordinator.appliance_type != ApplianceType.WASHING_MACHINE:
         return
 
-    waiting: list[CALLBACK_TYPE] = []
-
     @callback
-    def stop_waiting() -> None:
-        while waiting:
-            waiting.pop()()
-
-    @callback
-    def add_once_known() -> None:
-        status = coordinator.data
-        if status is None or not coordinator.last_update_success:
-            return
-        stop_waiting()
+    def add(status: Any) -> None:
         if status.detergent_auto_dosing is not None:
             async_add_entities(
                 CandyHooverAutoDosingSwitch(coordinator, description)
                 for description in SWITCHES
             )
 
-    waiting.append(coordinator.async_add_listener(add_once_known))
-    entry.async_on_unload(stop_waiting)
-    add_once_known()
+    async_add_once_status_known(entry, add)
 
 
 class CandyHooverAutoDosingSwitch(CandyHooverEntity, SwitchEntity):

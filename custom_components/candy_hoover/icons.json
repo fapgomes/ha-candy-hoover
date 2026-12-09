@@ -3,6 +3,12 @@
     "binary_sensor": {
       "remote_control": {
         "default": "mdi:remote"
+      },
+      "detergent_tank_empty": {
+        "default": "mdi:cup-off-outline"
+      },
+      "softener_tank_empty": {
+        "default": "mdi:water-off-outline"
       }
     },
     "button": {
@@ -30,6 +36,9 @@
     "select": {
       "program": {
         "default": "mdi:washing-machine"
+      },
+      "soil_level": {
+        "default": "mdi:tshirt-crew-outline"
       }
     },
     "sensor": {

@@ -50,6 +50,7 @@
         "description": "A máquina não fornece a lista dos seus programas. Guarde aqui, com os nomes que quiser, os que pretende iniciar a partir do Home Assistant.",
         "menu_options": {
           "add_program": "Adicionar um programa",
+          "add_known_programs": "Adicionar programas conhecidos",
           "edit_program": "Alterar um programa",
           "remove_program": "Remover programas"
         }
@@ -74,6 +75,20 @@
           "spin_speed": "A centrifugação com que o programa fica quando o escolhe, em rpm, em passos de 100. 0 é sem centrifugação, e é o valor para um programa de secagem.",
           "soil_level": "Tal como a máquina o reporta para este programa: numa máquina, 2 é o nível normal. Deixe vazio num programa sem níveis de sujidade.",
           "duration": "Minutos que o programa demora, tal como a máquina os reportou. Só é mostrada no Home Assistant, não é enviada à máquina."
+        }
+      },
+      "add_known_programs": {
+        "title": "Programas conhecidos",
+        "description": "A máquina não indica o seu modelo, e os números de um programa num modelo podem corresponder a outro programa num modelo diferente. Escolha o modelo indicado na sua máquina. Se não estiver aqui, adicione os seus programas um a um.",
+        "data": {
+          "model": "Modelo"
+        }
+      },
+      "add_known_programs_of_model": {
+        "title": "Programas conhecidos",
+        "description": "Programas do modelo {model}, lidos da máquina enquanto a app do fabricante os iniciava, com a temperatura, a centrifugação, o nível de sujidade e a duração que essa app usa. Na primeira vez que iniciar um, confirme na máquina que é o programa esperado.",
+        "data": {
+          "programs": "Programas a adicionar"
         }
       },
       "edit_program": {
@@ -117,10 +132,28 @@
       "spin_speed_step": "A centrifugação vai em passos de 100 rpm."
     }
   },
+  "selector": {
+    "known_program": {
+      "options": {
+        "total_care": "Total Care",
+        "eco_20": "Eco 20 °C",
+        "delicates": "Delicados",
+        "rinse": "Enxaguamento",
+        "drain_spin": "Descarga + Centrifugação",
+        "rapid_30": "Rápido 30 min."
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
       "remote_control": {
         "name": "Controlo remoto"
+      },
+      "detergent_tank_empty": {
+        "name": "Depósito de detergente vazio"
+      },
+      "softener_tank_empty": {
+        "name": "Depósito de amaciador vazio"
       }
     },
     "button": {
@@ -148,6 +181,14 @@
     "select": {
       "program": {
         "name": "Programa"
+      },
+      "soil_level": {
+        "name": "Nível de sujidade",
+        "state": {
+          "light": "Ligeiro",
+          "normal": "Normal",
+          "heavy": "Intenso"
+        }
       }
     },
     "sensor": {
@@ -235,6 +276,9 @@
     "command_failed": {
       "message": "O comando falhou: {error}"
     },
+    "detergent_tank_empty": {
+      "message": "A máquina indica que o depósito de detergente está vazio. Reponha-o ou desligue a respetiva dosagem automática. Para iniciar mesmo assim, carregue de novo em Iniciar dentro de um minuto."
+    },
     "device_not_found": {
       "message": "O dispositivo escolhido não pertence à integração Candy and Hoover Appliances."
     },
@@ -246,6 +290,12 @@
     },
     "remote_control_off": {
       "message": "O controlo remoto está desligado na máquina. Rode o seletor para a posição de controlo remoto e tente de novo."
+    },
+    "softener_tank_empty": {
+      "message": "A máquina indica que o depósito de amaciador está vazio. Reponha-o ou desligue a respetiva dosagem automática. Para iniciar mesmo assim, carregue de novo em Iniciar dentro de um minuto."
+    },
+    "tanks_empty": {
+      "message": "A máquina indica que os depósitos de detergente e de amaciador estão vazios. Reponha-os ou desligue a respetiva dosagem automática. Para iniciar mesmo assim, carregue de novo em Iniciar dentro de um minuto."
     }
   },
   "services": {
