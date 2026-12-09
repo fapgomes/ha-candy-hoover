@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-09
+
+Seventeen programs of the Hoover AXI 10 kg are known, a start is checked on
+the machine, and the entities tell a dashboard card more.
+
+### Added
+
+- Eleven more known programs for the Hoover AXI 10 kg with auto dosing: Wool,
+  Whites, Eco Cottons, All in one 59 min, Rapid 44 min, Rapid 14 min,
+  Hygiene 60 °C, Baby Clothes, Jeans, Intensive 40 °C and Synthetics and
+  Coloureds. With the six from before that makes seventeen.
+- After a start, the machine is read again to see that it reports the program
+  it was sent. If after some fifteen seconds it still reports another one, the
+  start is cancelled and an error says so. This goes for the **Start** button
+  and for the `start_program` action. A machine was seen to go on with the
+  program it had, whatever it was sent.
+- **Keep Fresh** is a state of its own in the **State** sensor: the tumbling
+  that keeps a finished wash fresh until the door is opened. It is recognised
+  on the Hoover AXI 10 kg, and can be stopped but not started from Home
+  Assistant yet.
+- **Program name** sensor: the name of the program the machine reports, as you
+  saved it, or failing that the name of the known program with those numbers.
+- The **Remaining time** sensor has a `total_minutes` attribute with the
+  duration of the whole program, kept through a restart of Home Assistant.
+- The **Program** selector has attributes that say which known program is
+  chosen, the model it was read from, the load it takes in kilograms where
+  that is known, and a description of the program in English and Portuguese.
+- README: a section for authors of dashboard cards, more pictures of the
+  device page and of the programs menu, and the load of each known program.
+
+### Changed
+
+- A start that the machine does not confirm is now cancelled, as said above.
+  On a model that reports a program under another number than the one it
+  takes in a command, **Start** would fail with that error: please open an
+  issue if it does.
+
+### Fixed
+
+- A program the manufacturer's app sent as a recipe, as those of its special
+  care list, is not shown as Keep Fresh.
+
 ## [0.6.1] - 2026-12-09
 
 ### Fixed
