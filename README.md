@@ -178,6 +178,7 @@ program you expected.
 | Baby Clothes | `baby_clothes` | 17 | 43 | 60 °C | 1000 rpm | 2 | 136 min | 6.5 kg |
 | Jeans | `jeans` | 18 | 8 | 40 °C | 1000 rpm |  | 50 min |  |
 | Intensive 40 °C | `intensive_40` | 19 | 11 | 40 °C | 1000 rpm | 2 | 127 min | 6.5 kg |
+| Synthetics and Coloureds | `synthetics_coloureds` | 5 | 3 | 40 °C | 1000 rpm | 3 | 117 min | 5 kg |
 
 ![Known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 

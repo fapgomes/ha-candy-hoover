@@ -101,7 +101,8 @@ def what_the_chosen_program_is(hass, entry):
 
 
 async def test_select_says_which_known_program_the_chosen_one_is(hass, aioclient_mock):
-    entry = await set_up(hass, aioclient_mock)
+    unknown = RAPID | {"name": "Mine", "program": 99}
+    entry = await set_up(hass, aioclient_mock, programs=(ALL_IN_ONE, unknown))
     # Saved under a name of its owner's, it is still that program of the
     # machine. The description is its key: the text is a translation.
     assert what_the_chosen_program_is(hass, entry) == (
@@ -110,8 +111,8 @@ async def test_select_says_which_known_program_the_chosen_one_is(hass, aioclient
         10,
         "all_in_one_59",
     )
-    # Program 5, which no model is known to have.
-    await choose(hass, entry, "Rapid 30'")
+    # A number no model is known to have.
+    await choose(hass, entry, "Mine")
     assert what_the_chosen_program_is(hass, entry) == (None, None, None, None)
 
 

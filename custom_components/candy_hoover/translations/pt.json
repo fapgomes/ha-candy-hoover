@@ -150,7 +150,8 @@
         "hygiene_60": "Higiénica 60 °C",
         "baby_clothes": "Roupa de Bebé",
         "jeans": "Jeans",
-        "intensive_40": "Intensiva 40 °C"
+        "intensive_40": "Intensiva 40 °C",
+        "synthetics_coloureds": "Sintéticos e coloridos"
       }
     }
   },
@@ -219,7 +220,8 @@
               "hygiene_60": "Para algodões, a 60 °C, pensado para as nódoas mais difíceis.",
               "baby_clothes": "Lava de uma só vez toda a roupa de bebé, a 60 °C, para um resultado higiénico mesmo com sujidade forte.",
               "jeans": "Uma boa lavagem para tecidos resistentes como a ganga, sem prejudicar a elasticidade das fibras.",
-              "intensive_40": "Para algodões: uma boa limpeza a 40 °C, sem agredir os tecidos nem as cores."
+              "intensive_40": "Para algodões: uma boa limpeza a 40 °C, sem agredir os tecidos nem as cores.",
+              "synthetics_coloureds": "Lavagem e enxaguamento afinados para tecidos sintéticos e coloridos, com uma centrifugação suave para a roupa ganhar menos vincos."
             }
           }
         }

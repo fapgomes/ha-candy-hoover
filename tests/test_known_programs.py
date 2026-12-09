@@ -55,6 +55,7 @@ JEANS = saved("Jeans", 18, 8, 40, 1000, None, 50)
 # It has the code of Eco 20 °C: only the number and the code together tell a
 # program apart.
 INTENSIVE_40 = saved("Intensive 40 °C", 19, 11, 40, 1000, 2, 127)
+SYNTHETICS = saved("Synthetics and Coloureds", 5, 3, 40, 1000, 3, 117)
 EVERY = [
     TOTAL_CARE,
     ECO_20,
@@ -72,6 +73,7 @@ EVERY = [
     BABY_CLOTHES,
     JEANS,
     INTENSIVE_40,
+    SYNTHETICS,
 ]
 EVERY_KEY = [
     "total_care",
@@ -90,6 +92,7 @@ EVERY_KEY = [
     "baby_clothes",
     "jeans",
     "intensive_40",
+    "synthetics_coloureds",
 ]
 
 
@@ -165,6 +168,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
             "baby_clothes",
             "jeans",
             "intensive_40",
+            "synthetics_coloureds",
         ],
     )
     assert [program["name"] for program in entry.options["programs"]] == [
@@ -182,6 +186,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
         "Roupa de Bebé",
         "Jeans",
         "Intensiva 40 °C",
+        "Sintéticos e coloridos",
     ]
     # Only the name changes with the language.
     assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
@@ -225,6 +230,7 @@ async def test_a_program_that_is_already_saved_is_not_offered(
         "baby_clothes",
         "jeans",
         "intensive_40",
+        "synthetics_coloureds",
     ]
 
 
@@ -301,6 +307,7 @@ def test_the_load_is_left_out_where_the_app_contradicts_itself():
         "baby_clothes": 6.5,
         "jeans": None,
         "intensive_40": 6.5,
+        "synthetics_coloureds": 5,
     }
 
 
