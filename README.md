@@ -105,6 +105,12 @@ Washing machine:
 
 The buttons are unavailable while remote control is off on the machine.
 
+On the device page, with a program just finished:
+
+![The sensors of the washing machine on its device page](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-sensors.png)
+
+![The auto dosing switches and the diagnostic entities on the device page](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-configuration-diagnostic.png)
+
 Tumble dryer, oven and dishwasher each have a **State** sensor.
 
 ## Programs
@@ -125,6 +131,8 @@ are saved once, each under a name of your choice:
 
 Repeat for each program. The same menu changes and removes saved programs.
 
+![The menu that adds, changes and removes saved programs](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/programs-menu.png)
+
 A machine in remote control reports the last program it was sent, not the
 position of its dial. A program scheduled from the manufacturer's app is
 reported as well, so that is another way to bring one into the form.
@@ -136,7 +144,8 @@ program belong to a model, and the machine does not report which model it is,
 so you first choose yours. Then tick the programs you want: they are saved with
 the values the manufacturer's app uses, read from a real machine while that app
 started them. Their names come in the language of Home Assistant where there is
-a translation, and can be changed afterwards.
+a translation, and can be changed afterwards. The menu shows **Add known
+programs** only while there is a known program you have not saved yet.
 
 Programs are known for one model so far, the Hoover AXI 10 kg with auto dosing.
 The first time you start one of them, check on the machine that it is the
@@ -150,6 +159,8 @@ program you expected.
 | Rinse | 3 | 35 | | 1000 rpm | | 28 min |
 | Drain + Spin | 4 | 129 | | 1000 rpm | | 10 min |
 | Rapid 30 min | 13 | 71 | 30 °C | 1000 rpm | | 30 min |
+
+![The six known programs, saved and listed by Change a program](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/change-program.png)
 
 If your model is not in the list, add your programs one by one as described
 above. To have them included here, open an issue with the model and the values
@@ -167,6 +178,12 @@ starts on the first saved program. Choosing a program fills in the temperature,
 the spin speed and the soil level it was saved with; change them, and the start
 delay, before pressing **Start** if you want something else. These choices are
 kept in Home Assistant, and the machine only learns of them when it is started.
+
+![The controls on the device page, with Rapid 30 min chosen](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-controls.png)
+
+In this picture **Soil level** is unavailable because Rapid 30 min was saved
+without one, and **Start** because the machine has just finished a program and
+is not idle yet.
 
 When the machine doses from a tank that it reports as empty, **Start** does not
 start at once: it shows a warning, as the manufacturer's app does. Refill the
