@@ -43,6 +43,7 @@ RAPID_30 = saved("Rapid 30 min", 13, 71, 30, 1000, None, 30)
 WOOL = saved("Wool", 6, 5, 30, 800, None, 48)
 WHITES = saved("Whites", 7, 65, 60, 1000, 3, 174)
 ECO_COTTONS = saved("Eco Cottons", 8, 2, 40, 1400, 3, 316)
+ALL_IN_ONE_59 = saved("All in one 59 min", 11, 135, 40, 1000, None, 59)
 EVERY = [
     TOTAL_CARE,
     ECO_20,
@@ -53,6 +54,7 @@ EVERY = [
     WOOL,
     WHITES,
     ECO_COTTONS,
+    ALL_IN_ONE_59,
 ]
 EVERY_KEY = [
     "total_care",
@@ -64,6 +66,7 @@ EVERY_KEY = [
     "wool",
     "whites",
     "eco_cottons",
+    "all_in_one_59",
 ]
 
 
@@ -132,6 +135,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
             "wool",
             "whites",
             "eco_cottons",
+            "all_in_one_59",
         ],
     )
     assert [program["name"] for program in entry.options["programs"]] == [
@@ -142,6 +146,7 @@ async def test_names_are_saved_in_the_language_of_home_assistant(
         "Lã",
         "Brancos",
         "Eco Algodões",
+        "All in one 59 min.",
     ]
     # Only the name changes with the language.
     assert entry.options["programs"][0] == DELICATES | {"name": "Delicados"}
@@ -162,7 +167,7 @@ async def test_names_fall_back_to_english_in_a_language_without_them(
         # The same program of the machine, under a name of the owner's.
         ECO_20 | {"name": "Everyday", "temperature": 40},
         # Another program that took the name: two may not share one.
-        ALL_IN_ONE | {"name": "eco 20 °c"},
+        ALL_IN_ONE | {"name": "eco 20 °c", "program": 20, "program_code": 200},
     ],
 )
 async def test_a_program_that_is_already_saved_is_not_offered(
@@ -178,6 +183,7 @@ async def test_a_program_that_is_already_saved_is_not_offered(
         "wool",
         "whites",
         "eco_cottons",
+        "all_in_one_59",
     ]
 
 

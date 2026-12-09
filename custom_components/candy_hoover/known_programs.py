@@ -143,6 +143,15 @@ _HOOVER_AXI_10_KG: tuple[KnownProgram, ...] = (
         soil_level=3,
         duration=316,
     ),
+    KnownProgram(
+        key="all_in_one_59",
+        name="All in one 59 min",
+        program=11,
+        program_code=135,
+        temperature=40,
+        spin_speed=1000,
+        duration=59,
+    ),
 )
 
 KNOWN_MODELS: tuple[KnownModel, ...] = (
