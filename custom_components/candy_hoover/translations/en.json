@@ -273,6 +273,9 @@
           }
         }
       },
+      "cycles": {
+        "name": "Cycles"
+      },
       "delayed_start": {
         "name": "Delayed start"
       },

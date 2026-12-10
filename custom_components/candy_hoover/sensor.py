@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.const import (
     REVOLUTIONS_PER_MINUTE,
@@ -26,6 +27,7 @@ from homeassistant.helpers.restore_state import (
     RestoreEntity,
 )
 from homeassistant.helpers.typing import StateType
+from homeassistant.util import dt as dt_util
 
 from .api.const import ApplianceType
 from .api.models.common import MachineState
@@ -182,6 +184,13 @@ PROGRAM_DURATION = SensorEntityDescription(
 PROGRAM_NAME = SensorEntityDescription(key="program_name", translation_key="program_name")
 
 
+CYCLES = SensorEntityDescription(
+    key="cycles",
+    translation_key="cycles",
+    state_class=SensorStateClass.TOTAL_INCREASING,
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CandyHooverConfigEntry,
@@ -198,12 +207,12 @@ async def async_setup_entry(
         for description in SENSORS[coordinator.appliance_type]
     ]
     if coordinator.appliance_type == ApplianceType.WASHING_MACHINE:
+        known_names = await async_known_program_names(hass)
         entities.append(CandyHooverProgramDurationSensor(coordinator, PROGRAM_DURATION))
         entities.append(
-            CandyHooverProgramNameSensor(
-                coordinator, PROGRAM_NAME, await async_known_program_names(hass)
-            )
+            CandyHooverProgramNameSensor(coordinator, PROGRAM_NAME, known_names)
         )
+        entities.append(CandyHooverCyclesSensor(coordinator, CYCLES, known_names))
     async_add_entities(entities)
 
 
@@ -341,13 +350,9 @@ class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
     def native_value(self) -> str | None:
         """Return the name, or None for a program nobody named."""
         status = self.coordinator.data
-        if status is None or status.recipe_id:
+        if status is None:
             return None
-        if saved := self._saved(status):
-            return saved.name
-        if found := known_program_for(status.program, status.program_code):
-            return self._known_names[found[1].key]
-        return None
+        return _program_name(self.coordinator, self._known_names, status)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -364,28 +369,155 @@ class CandyHooverProgramNameSensor(CandyHooverEntity, SensorEntity):
             "known_model": model and model.key,
         }
 
-    def _saved(self, status: WashingMachineStatus) -> Program | None:
-        """Return the saved program the machine reports.
 
-        Without a code the number has to do: a finished machine reports code
-        0, and a program may be saved without one. Among variants of one
-        program, the one saved with the temperature and the spin speed of the
-        machine comes first.
-        """
-        fitting = [
-            program
-            for program in self.coordinator.start_settings.programs.values()
-            if program.program == status.program
-            and (
-                not status.program_code
-                or program.program_code is None
-                or program.program_code == status.program_code
-            )
-        ]
-        with_its_values = [
-            program
-            for program in fitting
-            if (program.temperature, program.spin_speed)
-            == (status.temperature, status.spin_speed)
-        ]
-        return next(iter(with_its_values or fitting), None)
+def _program_name(
+    coordinator: CandyHooverCoordinator,
+    known_names: Mapping[str, str],
+    status: WashingMachineStatus,
+) -> str | None:
+    """Return the name of the program a status reports, or None without one."""
+    if status.recipe_id:
+        return None
+    if saved := _saved(coordinator, status):
+        return saved.name
+    if found := known_program_for(status.program, status.program_code):
+        return known_names[found[1].key]
+    return None
+
+
+def _saved(
+    coordinator: CandyHooverCoordinator, status: WashingMachineStatus
+) -> Program | None:
+    """Return the saved program the machine reports.
+
+    Without a code the number has to do: a finished machine reports code
+    0, and a program may be saved without one. Among variants of one
+    program, the one saved with the temperature and the spin speed of the
+    machine comes first.
+    """
+    fitting = [
+        program
+        for program in coordinator.start_settings.programs.values()
+        if program.program == status.program
+        and (
+            not status.program_code
+            or program.program_code is None
+            or program.program_code == status.program_code
+        )
+    ]
+    with_its_values = [
+        program
+        for program in fitting
+        if (program.temperature, program.spin_speed)
+        == (status.temperature, status.spin_speed)
+    ]
+    return next(iter(with_its_values or fitting), None)
+
+
+class CandyHooverCyclesSensor(CandyHooverEntity, RestoreEntity, SensorEntity):
+    """How many programs were seen to finish, in all and by program.
+
+    The machine has counters of its own, but one that washed every day was
+    read with all of them at zero. So the cycles are counted here, from the
+    day the sensor was added: a program that was running, or paused, and is
+    then found finished. A program that ended while Home Assistant was not
+    running is counted when it was running at the last reading before, and
+    is missed otherwise. Keep Fresh is no cycle, and neither is a program
+    that was stopped.
+    """
+
+    def __init__(
+        self,
+        coordinator: CandyHooverCoordinator,
+        description: SensorEntityDescription,
+        known_names: Mapping[str, str],
+    ) -> None:
+        """Start without cycles."""
+        super().__init__(coordinator, description)
+        self._known_names = known_names
+        self._since = dt_util.utcnow().isoformat(timespec="seconds")
+        self._programs: list[dict[str, Any]] = []
+        self._running: dict[str, Any] | None = None
+
+    @property
+    def available(self) -> bool:
+        """Return True: the count is kept here, not in the machine."""
+        return True
+
+    @property
+    def native_value(self) -> int:
+        """Return the cycles of all programs."""
+        return sum(program["cycles"] for program in self._programs)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the cycles of each program, and since when they are counted."""
+        return {"since": self._since, "programs": self._programs}
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData:
+        """Return the count, and the program that may end during a restart."""
+        return RestoredExtraData(
+            {
+                "since": self._since,
+                "programs": self._programs,
+                "running": self._running,
+            }
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Take up the count from before the restart."""
+        await super().async_added_to_hass()
+        extra = await self.async_get_last_extra_data()
+        stored = extra.as_dict() if extra else {}
+        if isinstance(stored.get("since"), str):
+            self._since = stored["since"]
+        if isinstance(stored.get("programs"), list):
+            self._programs = [dict(program) for program in stored["programs"]]
+        if isinstance(stored.get("running"), dict):
+            self._running = dict(stored["running"])
+        if self.coordinator.last_update_success and self.coordinator.data is not None:
+            self._follow(self.coordinator.data)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Count before the new reading is shown."""
+        if self.coordinator.last_update_success and self.coordinator.data is not None:
+            self._follow(self.coordinator.data)
+        super()._handle_coordinator_update()
+
+    @callback
+    def _follow(self, status: WashingMachineStatus) -> None:
+        """Count the program that ran, if this reading finds it finished."""
+        if status.machine_state in _IN_A_RUN:
+            # Kept from the run itself: once finished, the machine reports
+            # code 0.
+            recipe = status.recipe_id
+            self._running = {
+                "program": None if recipe else status.program,
+                "program_code": None if recipe else status.program_code,
+                "recipe": recipe,
+                "name": _program_name(self.coordinator, self._known_names, status),
+            }
+            return
+        ran, self._running = self._running, None
+        if ran is None or status.machine_state is not MachineState.FINISHED:
+            return
+        key = (ran["program"], ran["program_code"], ran["recipe"])
+        counted = next(
+            (
+                program
+                for program in self._programs
+                if (program["program"], program["program_code"], program["recipe"])
+                == key
+            ),
+            None,
+        )
+        if counted is None:
+            counted = {**ran, "cycles": 0}
+            self._programs.append(counted)
+        counted["name"] = ran["name"]
+        counted["cycles"] += 1
+        self._programs = sorted(
+            self._programs, key=lambda program: program["cycles"], reverse=True
+        )

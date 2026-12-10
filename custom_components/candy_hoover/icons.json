@@ -51,6 +51,9 @@
       "remaining_time": {
         "default": "mdi:timer-sand"
       },
+      "cycles": {
+        "default": "mdi:counter"
+      },
       "delayed_start": {
         "default": "mdi:clock-start"
       },

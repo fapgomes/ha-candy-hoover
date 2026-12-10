@@ -86,6 +86,7 @@ Washing machine:
 | Delayed start | Sensor | Minutes until the program starts; 0 when no delayed start is set |
 | Program | Sensor | Number of the selected program |
 | Program name | Sensor | Name of the selected program: the one you saved it under, or the name of the known program with that number and code; unknown for any other, and for a recipe of the app |
+| Cycles | Sensor | Programs seen to finish since the sensor was added, counted by Home Assistant; its `programs` attribute has them by program; see [For dashboards](#for-dashboards) |
 | Temperature | Sensor | Temperature of the selected program, in °C; it is not a measurement of the water. Unknown for a recipe of the app |
 | Spin speed | Sensor | Spin speed of the selected program, in rpm. Unknown for a recipe of the app |
 | Program duration | Sensor | Minutes the program chosen in the **Program** selector takes, as the machine reported them when it was saved; unknown once another soil level is chosen |
@@ -263,6 +264,35 @@ late, and it grows if the machine finds it needs longer. It is kept across a
 restart of Home Assistant, and `null` when no program runs or waits, during
 Keep Fresh, and for a program that was already running when Home Assistant
 first saw it.
+
+The **Cycles** sensor counts the programs that Home Assistant saw finish. The
+machine has counters of its own, but a machine that washed every day was read
+with all of them at zero, so the count starts at zero on the day the sensor is
+added, in `since`, and does not match the number in the app of the maker. A
+program is counted when it was running, or paused, and is then found finished:
+not when it was stopped, and not Keep Fresh. One that ends while Home
+Assistant is not running is counted if it was running when Home Assistant
+stopped, and missed otherwise. The `programs` attribute lists them, the most
+used first:
+
+```yaml
+since: "2026-12-10T16:30:00+00:00"
+programs:
+  - program: 14
+    program_code: 39
+    recipe: null
+    name: Rapid 14 min
+    cycles: 12
+  - program: null
+    program_code: null
+    recipe: D_4
+    name: null
+    cycles: 3
+```
+
+The name is the one the **Program name** sensor gave the last time the program
+ran, and `null` for a program nobody named. A recipe of the app is counted by
+its identifier, without numbers.
 
 ## Starting a program from an automation
 

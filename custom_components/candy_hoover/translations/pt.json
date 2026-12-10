@@ -273,6 +273,9 @@
           }
         }
       },
+      "cycles": {
+        "name": "Ciclos"
+      },
       "delayed_start": {
         "name": "Início diferido"
       },

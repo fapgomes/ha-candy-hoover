@@ -13,6 +13,7 @@ from custom_components.candy_hoover.known_programs import KNOWN_MODELS
 from custom_components.candy_hoover.number import NUMBERS
 from custom_components.candy_hoover.select import PROGRAM, SOIL_LEVEL, SOIL_LEVELS
 from custom_components.candy_hoover.sensor import (
+    CYCLES,
     PROGRAM_DURATION,
     PROGRAM_NAME,
     SENSORS,
@@ -82,6 +83,7 @@ def test_control_names_are_translated():
         ("select", PROGRAM),
         ("select", SOIL_LEVEL),
         ("button", START),
+        ("sensor", CYCLES),
         ("sensor", PROGRAM_DURATION),
         ("sensor", PROGRAM_NAME),
         *(("number", description) for description in NUMBERS),
