@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-10
+
+### Added
+
+- **Cycles** sensor for washing machines: the programs Home Assistant saw
+  finish since the sensor was added, with the count of each program in its
+  `programs` attribute and the day the count began in `since`. The counters
+  the machine has were read at zero on a Hoover AXI 10 kg that washes every
+  day, so the count is kept in Home Assistant, starts at zero and does not
+  match the number in the manufacturer's app. A stopped program and Keep
+  Fresh are not counted.
+- A blueprint, `blueprints/automation/candy_hoover/washing_machine_notifications.yaml`,
+  that sends a notification to a phone with the Home Assistant app when the
+  washing machine finishes a wash, reports an error, or says that a tank is
+  empty. The README has a button to import it.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added
