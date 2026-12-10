@@ -1,0 +1,133 @@
+blueprint:
+  name: Candy and Hoover washing machine notifications
+  description: >-
+    Sends a notification to a phone when the washing machine finishes a wash,
+    reports an error, or says that a tank is empty. Nothing is sent for what
+    the machine is already found doing when Home Assistant starts or when the
+    machine comes back.
+  domain: automation
+  author: fapgomes
+  source_url: https://github.com/fapgomes/ha-candy-hoover/blob/main/blueprints/automation/candy_hoover/washing_machine_notifications.yaml
+  homeassistant:
+    min_version: 2026.9.0
+  input:
+    state_sensor:
+      name: State
+      description: The State sensor of the washing machine.
+      selector:
+        entity:
+          filter:
+            - integration: candy_hoover
+              domain: sensor
+              device_class: enum
+    notify_device:
+      name: Phone
+      description: A phone with the Home Assistant app, to send the notifications to.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    error_code_sensor:
+      name: Error code (optional)
+      description: >-
+        The Error code sensor of the washing machine, to have the code in the
+        notification of an error.
+      default: []
+      selector:
+        entity:
+          filter:
+            - integration: candy_hoover
+              domain: sensor
+    tank_sensors:
+      name: Tanks (optional)
+      description: >-
+        The Detergent tank empty and Softener tank empty sensors, on a machine
+        that has them. Leave empty for no notification about the tanks.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: candy_hoover
+              domain: binary_sensor
+              device_class: problem
+    title:
+      name: Title
+      default: Washing machine
+      selector:
+        text:
+    finished_message:
+      name: Message for a finished wash
+      default: The wash has finished.
+      selector:
+        text:
+    error_message:
+      name: Message for an error
+      description: The code is in `error_code`, empty when it is not known.
+      default: >-
+        The washing machine reports an error.{% if error_code %} Code: {{
+        error_code }}.{% endif %}
+      selector:
+        text:
+    tank_message:
+      name: Message for an empty tank
+      description: The sensor that changed is in `trigger.to_state`.
+      default: "{{ trigger.to_state.name }}."
+      selector:
+        text:
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: state
+    id: finished
+    entity_id: !input state_sensor
+    to: finished
+    not_from: [unknown, unavailable]
+  - trigger: state
+    id: error
+    entity_id: !input state_sensor
+    to: error
+    not_from: [unknown, unavailable]
+  - trigger: state
+    id: tank
+    entity_id: !input tank_sensors
+    to: "on"
+    not_from: [unknown, unavailable]
+
+variables:
+  error_code_sensor: !input error_code_sensor
+  error_code: >-
+    {% set code = states(error_code_sensor) if error_code_sensor is string else '' %}
+    {{ '' if code in ['', '0', 'unknown', 'unavailable'] else code }}
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: finished
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: !input title
+            message: !input finished_message
+      - conditions:
+          - condition: trigger
+            id: error
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: !input title
+            message: !input error_message
+      - conditions:
+          - condition: trigger
+            id: tank
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: !input title
+            message: !input tank_message

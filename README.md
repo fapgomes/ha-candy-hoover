@@ -304,6 +304,35 @@ action does not warn of an empty tank; the **Detergent tank empty** and
 To find the numbers of a program, select it on the machine: the **Program** and
 **Program code** sensors show them.
 
+## Notifications
+
+A blueprint sends a notification to a phone with the Home Assistant app when
+the washing machine finishes a wash, reports an error, or says that a tank is
+empty.
+
+[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ffapgomes%2Fha-candy-hoover%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcandy_hoover%2Fwashing_machine_notifications.yaml)
+
+Import it with the button, or in **Settings > Automations & scenes >
+Blueprints > Import blueprint** with this address:
+
+```text
+https://github.com/fapgomes/ha-candy-hoover/blob/main/blueprints/automation/candy_hoover/washing_machine_notifications.yaml
+```
+
+Then create an automation from it and choose:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| State | yes | The **State** sensor of the washing machine |
+| Phone | yes | The phone that gets the notifications |
+| Error code | no | The **Error code** sensor, to have the code in the notification of an error |
+| Tanks | no | The **Detergent tank empty** and **Softener tank empty** sensors; without them, nothing is sent about the tanks |
+| Title and messages | no | The texts, in English unless changed |
+
+Nothing is sent for what the machine is already found doing when Home
+Assistant starts, or when a machine that was off answers again: only a change
+that Home Assistant saw happen is announced.
+
 ## Diagnostics and new models
 
 Go to **Settings > Devices & services > Candy and Hoover Appliances**, open the
