@@ -108,7 +108,7 @@ Washing machine:
 
 The buttons are unavailable while remote control is off on the machine.
 
-On the device page, with a program just finished:
+On the device page, with the machine idle:
 
 ![The sensors of the washing machine on its device page](https://raw.githubusercontent.com/fapgomes/ha-candy-hoover/main/docs/images/device-sensors.png)
 
