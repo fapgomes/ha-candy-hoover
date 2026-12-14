@@ -2,7 +2,7 @@
 //
 // The integration keeps no list of washes, but Home Assistant records the
 // state of every sensor for as many days as its recorder is set to keep.
-import { fromCelsius, toCelsius } from "./units.js?v=0.4.0";
+import { fromCelsius, toCelsius } from "./units.js";
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;

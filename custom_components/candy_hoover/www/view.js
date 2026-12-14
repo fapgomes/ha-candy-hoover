@@ -1,5 +1,5 @@
 // What the card shows, worked out from the entities of the machine.
-import { toCelsius } from "./units.js?v=0.4.0";
+import { toCelsius } from "./units.js";
 
 const MINUTE = 60_000;
 const NOT_A_VALUE = new Set(["unavailable", "unknown"]);

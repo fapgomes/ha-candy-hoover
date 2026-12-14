@@ -29,16 +29,15 @@ globalThis.customElements = {
 globalThis.window = globalThis;
 globalThis.document = { documentElement: { lang: "pt" } };
 
-const { CARD_VERSION } = await import("../../custom_components/candy_hoover/www/ha-candy-hoover-card.js");
+await import("../../custom_components/candy_hoover/www/ha-candy-hoover-card.js");
 const { NO_TANKS, makeHass, washingMachine } = await import("./fake-hass.js");
 const Card = customElements.get("candy-hoover-card");
 
 test("the card registers its element and its entry in the card picker", () => {
   assert.ok(Card);
-  assert.equal(CARD_VERSION, "0.4.0");
   const entry = window.customCards.find((card) => card.type === "candy-hoover-card");
   assert.ok(entry);
-  assert.equal(entry.documentationURL, "https://github.com/fapgomes/ha-candy-hoover-card");
+  assert.equal(entry.documentationURL, "https://github.com/fapgomes/ha-candy-hoover#dashboard-card");
 });
 
 test("the settings form picks a candy_hoover device and a layout", () => {

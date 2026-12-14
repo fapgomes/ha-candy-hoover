@@ -1,7 +1,7 @@
 // The markup of the card, in its list and compact layouts.
-import { daysBefore, formatDate, formatDay, formatDayTime, formatDuration, formatHours, formatNumber, formatTime } from "./format.js?v=0.4.0";
-import { t } from "./i18n.js?v=0.4.0";
-import { fromCelsius, toCelsius } from "./units.js?v=0.4.0";
+import { daysBefore, formatDate, formatDay, formatDayTime, formatDuration, formatHours, formatNumber, formatTime } from "./format.js";
+import { t } from "./i18n.js";
+import { fromCelsius, toCelsius } from "./units.js";
 
 const MINUTE = 60_000;
 

@@ -1,9 +1,11 @@
 {
   "domain": "candy_hoover",
   "name": "Candy and Hoover Appliances",
+  "after_dependencies": ["lovelace"],
   "categories": ["appliances_cleaning"],
   "codeowners": ["@fapgomes"],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/fapgomes/ha-candy-hoover",
   "integration_type": "device",
   "iot_class": "local_polling",
