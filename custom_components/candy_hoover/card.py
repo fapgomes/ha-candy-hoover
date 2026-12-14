@@ -26,13 +26,16 @@ CARD_FILE = "ha-candy-hoover-card.js"
 CARD_DIR = Path(__file__).parent / "www"
 
 
-async def async_register_card(hass: HomeAssistant) -> None:
-    """Serve the card and add it to the dashboard resources."""
-    version = (await async_get_integration(hass, DOMAIN)).version
+async def async_serve_card(hass: HomeAssistant) -> None:
+    """Serve the files of the card under the version of the integration."""
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(f"{CARD_PATH}/{version}", str(CARD_DIR), True)]
+        [StaticPathConfig(await _card_dir_url(hass), str(CARD_DIR), True)]
     )
-    url = f"{CARD_PATH}/{version}/{CARD_FILE}"
+
+
+async def async_add_card_resource(hass: HomeAssistant) -> None:
+    """Add the card to the dashboard resources, unless it is there already."""
+    url = f"{await _card_dir_url(hass)}/{CARD_FILE}"
     if (resources := await _stored_resources(hass)) is None:
         _LOGGER.debug("Dashboard resources are not stored; add %s by hand", url)
         return
@@ -47,13 +50,18 @@ async def async_register_card(hass: HomeAssistant) -> None:
     await resources.async_create_item({"res_type": "module", "url": url})
 
 
-async def async_unregister_card(hass: HomeAssistant) -> None:
+async def async_remove_card_resource(hass: HomeAssistant) -> None:
     """Take the card out of the dashboard resources."""
     if (resources := await _stored_resources(hass)) is None:
         return
     for item in resources.async_items():
         if item["url"].startswith(f"{CARD_PATH}/"):
             await resources.async_delete_item(item["id"])
+
+
+async def _card_dir_url(hass: HomeAssistant) -> str:
+    """Return the address the files of the card are served under."""
+    return f"{CARD_PATH}/{(await async_get_integration(hass, DOMAIN)).version}"
 
 
 async def _stored_resources(

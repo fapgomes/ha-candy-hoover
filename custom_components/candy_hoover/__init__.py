@@ -10,7 +10,11 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api.client import CandyHooverClient
 from .api.const import Encryption
-from .card import async_register_card, async_unregister_card
+from .card import (
+    async_add_card_resource,
+    async_remove_card_resource,
+    async_serve_card,
+)
 from .const import CONF_ENCRYPTION, CONF_KEY, DOMAIN
 from .coordinator import CandyHooverConfigEntry, CandyHooverCoordinator
 from .services import async_setup_services
@@ -28,14 +32,16 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions and the dashboard card, once for all appliances."""
+    """Register the actions and serve the dashboard card, for all appliances."""
     async_setup_services(hass)
-    await async_register_card(hass)
+    await async_serve_card(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: CandyHooverConfigEntry) -> bool:
     """Set up one appliance from its config entry."""
+    # Also brings the card back after the last appliance took it away.
+    await async_add_card_resource(hass)
     client = CandyHooverClient(
         async_get_clientsession(hass),
         entry.data[CONF_HOST],
@@ -62,4 +68,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: CandyHooverConfigEntry)
         other.entry_id != entry.entry_id
         for other in hass.config_entries.async_entries(DOMAIN)
     ):
-        await async_unregister_card(hass)
+        await async_remove_card_resource(hass)

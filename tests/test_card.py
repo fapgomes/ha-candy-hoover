@@ -84,3 +84,13 @@ async def test_the_card_leaves_with_the_last_appliance(hass, aioclient_mock):
     await hass.config_entries.async_remove(second.entry_id)
     await hass.async_block_till_done()
     assert resources(hass) == []
+
+
+async def test_the_card_comes_back_with_an_appliance_added_later(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock, lovelace={})
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    await setup_entry(hass, make_entry())
+    assert resources(hass) == [("module", URL)]
