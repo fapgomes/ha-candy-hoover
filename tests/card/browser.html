@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- Manual check of the card in a browser, with a fake Home Assistant: serve the repository root
+     (python3 -m http.server) and open /tests/card/browser.html. Nothing here talks to Home Assistant. -->
+<html lang="pt"><head><meta charset="utf-8"><title>Candy Hoover card — browser check</title>
+<style>body{background:#111;color:#e1e1e1;font-family:Roboto,Arial,sans-serif;--primary-color:#03a9f4;--secondary-text-color:#9e9e9e;--primary-text-color:#e1e1e1;--divider-color:#333;--card-background-color:#1c1c1c;--warning-color:#ffa726;--error-color:#ef5350;--success-color:#66bb6a;--secondary-background-color:#2a2a2a;display:flex;gap:16px;flex-wrap:wrap}
+candy-hoover-card{width:360px;background:#1c1c1c;border-radius:12px}</style></head>
+<body>
+<script type="module">
+import { makeHass, washingMachine } from "./fake-hass.js";
+import "../../custom_components/candy_hoover/www/ha-candy-hoover-card.js";
+const scenarios = {
+  idle_list: [{ set: { detergentEmpty: { state: "on" }, soilLevel: { state: "normal" } } }, "list"],
+  idle_compact: [{}, "compact"],
+  running: [{ set: { state: { state: "running" }, phase: { state: "rinse" }, remaining: { state: "23", attributes: { total_minutes: 30 } }, pause: { state: "unknown" } } }, "list"],
+  finished: [{ set: { state: { state: "finished" } } }, "list"],
+};
+window.cards = {};
+for (const [name, [options, layout]] of Object.entries(scenarios)) {
+  const hass = makeHass({ ...washingMachine(options), language: "pt", translations: { rapid_30: "Ciclo curto para pouca roupa pouco suja." }, responses: [{ error: { code: "service_validation_error", translation_key: "detergent_tank_empty", message: "Validation error" } }] });
+  const card = document.createElement("candy-hoover-card");
+  card.id = name;
+  card.setConfig({ layout });
+  card.hass = hass;
+  document.body.append(card);
+  window.cards[name] = { card, hass };
+}
+</script></body></html>

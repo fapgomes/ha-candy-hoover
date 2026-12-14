@@ -28,3 +28,14 @@ jobs:
           python-version: "3.14"
       - run: pip install ${{ matrix.requirement }}
       - run: pytest -q
+
+  card:
+    name: Dashboard card
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # No dependencies to install: the card and its tests use Node alone.
+      - run: npm test
