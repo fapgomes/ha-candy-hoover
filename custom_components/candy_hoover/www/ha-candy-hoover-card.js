@@ -9,7 +9,7 @@ import { t } from "./i18n.js";
 import { STYLES, escapeHtml, renderCard } from "./render.js";
 import { machineView, startSettings, temperatureUnit } from "./view.js";
 
-export const CARD_VERSION = "0.9.0";
+export const CARD_VERSION = "0.10.0";
 
 const LAYOUTS = ["list", "compact"];
 

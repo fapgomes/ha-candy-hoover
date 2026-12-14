@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-14
+
+### Added
+
+- The dashboard card for a washing machine comes with the integration. It was
+  the separate `ha-candy-hoover-card` repository, which is now archived; this
+  is its version 0.4.0, under the version of the integration. Home Assistant
+  serves it at `/candy_hoover/card/<version>/` and adds it to the dashboard
+  resources by itself, replacing the card of an older release, and takes it
+  away with the last appliance. Dashboard resources kept in YAML are left
+  alone: the README says what to add there. If you installed the card on its
+  own before, remove it from the Marketplace.
+
+### Changed
+
+- The encryption key, when it has to be typed in, goes into a password field
+  instead of being shown in clear text.
+
+### Fixed
+
+- The auto dosing switches no longer write a guess. The machine takes the
+  detergent and the softener setting in one command, and when it reported only
+  one of them, switching that one sent the other as off. Both switches are now
+  unavailable while either setting is not reported.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

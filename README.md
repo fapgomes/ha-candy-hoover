@@ -311,7 +311,7 @@ the integration in its address, and change that version after each update:
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /candy_hoover/card/0.9.0/ha-candy-hoover-card.js
+    - url: /candy_hoover/card/0.10.0/ha-candy-hoover-card.js
       type: module
 ```
 
