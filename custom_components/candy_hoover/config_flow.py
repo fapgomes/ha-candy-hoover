@@ -30,6 +30,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 import probatio
 
@@ -65,7 +67,14 @@ from .programs import Program, saved_programs
 _SCHEMES = ("http://", "https://")
 
 HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): str})
-KEY_SCHEMA = probatio.Schema({probatio.Required(CONF_KEY): str})
+# The key is a secret, so the form does not show it as it is typed.
+KEY_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_KEY): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        )
+    }
+)
 
 CONF_SELECTED = "selected"
 CONF_MODEL = "model"

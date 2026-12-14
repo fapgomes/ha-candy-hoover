@@ -3,6 +3,7 @@
 import aiohttp
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.selector import TextSelector, TextSelectorType
 import pytest
 
 from custom_components.candy_hoover.api.crypto import xor
@@ -90,6 +91,16 @@ async def test_manual_key_when_recovery_fails(hass, aioclient_mock):
         "key": KEY,
         "appliance_type": "washing_machine",
     }
+
+
+async def test_key_is_asked_for_in_a_password_field(hass, aioclient_mock):
+    aioclient_mock.get(READ0, text=BAD)
+    aioclient_mock.get(READ1, text=GARBAGE)
+    flow_id = await start(hass)
+    result = await submit(hass, flow_id, host=HOST)
+    field = result["data_schema"].schema["key"]
+    assert isinstance(field, TextSelector)
+    assert field.config["type"] == TextSelectorType.PASSWORD
 
 
 async def test_key_step_reports_a_connection_error(hass, aioclient_mock):
