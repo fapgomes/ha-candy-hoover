@@ -2,8 +2,8 @@
 
 A local integration for Candy and Hoover appliances that speak the Simply-Fi /
 Wizard HTTP protocol on your own network. It reads the state of the appliance
-and can start, pause, resume and stop a washing machine. No cloud account is
-involved.
+and can start, pause, resume and stop a washing machine, also from a dashboard
+card that comes with it. No cloud account is involved.
 
 > This is an unofficial community project. It is not affiliated with, endorsed
 > by or supported by Candy, Hoover or Haier.
@@ -48,7 +48,8 @@ The Marketplace is part of Home Assistant 2026.11 and newer.
    yet, go to **Settings > Marketplace**, select **Add from link** in the
    upper-right corner, enter `https://github.com/fapgomes/ha-candy-hoover` under
    **GitHub link**, and select **Add**.
-2. Install **Candy and Hoover Appliances** and restart Home Assistant.
+2. Install **Candy and Hoover Appliances** and restart Home Assistant. Reload
+   the browser to get the [dashboard card](#dashboard-card) that comes with it.
 
 ### Manual
 
@@ -231,10 +232,118 @@ one, the start is cancelled and an error says so: a machine was seen to go on
 with the program it had, whatever it was sent. The same goes for the
 `candy_hoover.start_program` action.
 
+## Dashboard card
+
+A dashboard card for a washing machine comes with the integration. It starts a
+program the way the manufacturer's app does, and then follows the wash to its
+end.
+
+- **Before a wash**: the start screen, in the order of the manufacturer's app.
+  Program, temperature, spin speed, soil level (for programs that have one),
+  start delay, auto dosing of detergent and softener, how long the program
+  takes and when it will end, and **Start**.
+- **Empty tanks**: when the machine doses from a tank it reports as empty, the
+  card says so before you start, and asks **Start anyway?** when you press
+  **Start**.
+- **During and after a wash**: the state, the phase, the time left, when it
+  ends and how far it is, with the buttons that make sense at that moment.
+
+| State | The card shows | Buttons |
+| --- | --- | --- |
+| Idle | The start screen | Start |
+| Running | Phase, time left, end time, progress, program, temperature and spin speed | Pause, Stop |
+| Paused | The same, with the countdown paused | Resume, Stop |
+| Delayed start | When it starts, how long until then, when it ends | Cancel start |
+| Finished | When it finished, with the day when it was not today | Turn on Keep Fresh, once the integration can |
+| Keep Fresh | Since when the laundry has been kept fresh | Stop |
+| Error | The error code | Stop |
+| Switched off | That the machine leaves the network when it is off | |
+
+While remote control is off on the machine, the card shows everything but its
+buttons cannot be pressed.
+
+**History** in the corner of the card lists the last five washes: when each
+started, the program, temperature, spin speed, how long it took, and whether it
+finished, was stopped or is still going. The title says how many days of
+history there were to read. **Repeat** fills in the start screen with the
+program, temperature and spin speed of that wash, for a program that is still
+saved; pressing **Start** is still up to you.
+
+The washes come from what Home Assistant records of the machine, so they reach
+back as far as its recorder keeps states (10 days unless changed with
+`purge_keep_days`) and at most 30 days. A wash that was started on the machine
+or in the manufacturer's app is there too. The soil level of a wash is not
+recorded, so **Repeat** leaves it as the program sets it. A program the
+manufacturer's app sent as a recipe shows as **Program sent by the app**, on
+the card and in the history, and cannot be repeated.
+
+**Statistics**, next to **History**, works out figures from the same recorded
+washes: how many finished and how many were stopped, the average time of a
+finished wash, the time spent washing, the most used programs and how many
+washes ran cold, up to 30 °C, at 40–50 °C and at 60–90 °C. It starts with what
+the **Cycles** sensor counted, which reaches back beyond the days of the
+recorder: how many washes reached their end and the most used programs.
+
+**Start** waits, showing **Starting…**, until the integration says whether the
+machine took the program, which can take some seconds. It cannot be pressed
+again meanwhile.
+
+There are two layouts:
+
+- **List** (the default): everything in view, one line each, like the
+  manufacturer's app.
+- **Compact**: programs as buttons and the values in a summary. Tap a value to
+  change it.
+
+### Adding the card
+
+The integration adds the card to the resources of your dashboards by itself.
+After installing or updating the integration and restarting Home Assistant,
+reload the browser. Then add the card from the card picker (**Candy and Hoover
+washing machine**) and choose the washing machine and the layout in its
+settings. With a single washing machine there is nothing to choose.
+
+If your dashboard resources are kept in YAML (`resource_mode: yaml`), Home
+Assistant cannot change them, so add the card yourself, with the version of
+the integration in its address, and change that version after each update:
+
+```yaml
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /candy_hoover/card/0.9.0/ha-candy-hoover-card.js
+      type: module
+```
+
+If you installed the card on its own before, from the `ha-candy-hoover-card`
+repository, remove it: that repository is archived, and the browser would load
+whichever of the two cards comes first.
+
+The settings of the card, in YAML:
+
+```yaml
+type: custom:candy-hoover-card
+device_id: <the washing machine>   # optional with a single washing machine
+layout: list                       # list (default) or compact
+```
+
+| Option | Required | Meaning |
+| --- | --- | --- |
+| `device_id` | no | The washing machine; needed only when there is more than one |
+| `layout` | no | `list` (default) or `compact` |
+| `title` | no | Heading of the card; the name of the device by default |
+
+The card finds the entities of the machine by itself, whatever their names. It
+shows its own texts in English or Portuguese, following the language of your
+user profile. Times, days and numbers follow your profile too: its time
+format, its number format and its time zone, the browser's or the server's.
+Temperatures are shown in the unit Home Assistant shows them in, such as °F.
+States, phases and program descriptions come translated by the integration.
+
 ## For dashboards
 
-Some entities carry attributes meant for a dashboard card that shows more
-than the device page does. An attribute without a value is `null`; none of
+Some entities carry attributes meant for a dashboard card, such as the one
+that comes with the integration, that shows more than the device page does. An attribute without a value is `null`; none of
 them comes and goes.
 
 The **Program** selector says what is known of the chosen program beyond what

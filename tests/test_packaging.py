@@ -252,3 +252,9 @@ def test_only_one_integration_directory():
 
 def test_no_strings_json():
     assert not (INTEGRATION / "strings.json").exists()
+
+
+def test_readme_gives_the_address_of_the_card_of_this_release():
+    version = load(INTEGRATION / "manifest.json")["version"]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"/candy_hoover/card/{version}/ha-candy-hoover-card.js" in readme
