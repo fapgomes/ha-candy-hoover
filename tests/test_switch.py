@@ -1,7 +1,10 @@
 """Tests for the auto dosing switches of a washing machine."""
 
+from dataclasses import replace
+
 import aiohttp
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.candy_hoover.api.const import ApplianceType
 
@@ -107,6 +110,37 @@ async def test_switches_are_unavailable_while_remote_control_is_off(
     entry = await set_up(hass, aioclient_mock, WiFiStatus="0")
     assert state_of(hass, entry, "switch", SOFTENER).state == "unavailable"
     await turn(hass, entry, SOFTENER, "on")
+    assert writes(aioclient_mock) == []
+
+
+async def test_switches_are_unavailable_while_one_setting_is_not_reported(
+    hass, aioclient_mock
+):
+    # Both settings go out in one command: with one of them unknown, either
+    # switch would write a guess for the other.
+    aioclient_mock.get(READ0, text=washing_machine(Det="1"))
+    aioclient_mock.get(WRITE, text="")
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert state_of(hass, entry, "switch", DETERGENT).state == "unavailable"
+    assert state_of(hass, entry, "switch", SOFTENER).state == "unavailable"
+    await turn(hass, entry, DETERGENT, "off")
+    assert writes(aioclient_mock) == []
+
+
+async def test_switching_writes_nothing_once_the_other_setting_is_gone(
+    hass, aioclient_mock
+):
+    entry = await set_up(hass, aioclient_mock)
+    switch = hass.data["entity_components"]["switch"].get_entity(
+        entity_id_of(hass, entry, "switch", DETERGENT)
+    )
+    # The latest reading lacks the softener, and the switch is told to turn
+    # off before Home Assistant has marked it unavailable.
+    coordinator = entry.runtime_data
+    coordinator.data = replace(coordinator.data, softener_auto_dosing=None)
+    with pytest.raises(HomeAssistantError):
+        await switch.async_turn_off()
     assert writes(aioclient_mock) == []
 
 

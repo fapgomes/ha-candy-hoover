@@ -7,10 +7,12 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api.commands import auto_dosing
 from .api.const import ApplianceType
+from .const import DOMAIN
 from .coordinator import CandyHooverConfigEntry
 from .entity import CandyHooverEntity, async_add_once_status_known
 
@@ -59,13 +61,18 @@ class CandyHooverAutoDosingSwitch(CandyHooverEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        """Return whether the machine reports the setting and takes commands."""
+        """Return whether the machine reports both settings and takes commands.
+
+        Both settings go out in one command, so one that is not reported would
+        have to be guessed when the other is changed.
+        """
         status = self.coordinator.data
         return (
             super().available
             and status is not None
             and status.remote_control is not False
-            and self.is_on is not None
+            and status.detergent_auto_dosing is not None
+            and status.softener_auto_dosing is not None
         )
 
     @property
@@ -86,8 +93,12 @@ class CandyHooverAutoDosingSwitch(CandyHooverEntity, SwitchEntity):
         """Send this setting together with the other one, left as it is."""
         status = self.coordinator.data
         settings = {
-            "detergent": bool(status.detergent_auto_dosing),
-            "softener": bool(status.softener_auto_dosing),
+            "detergent": None if status is None else status.detergent_auto_dosing,
+            "softener": None if status is None else status.softener_auto_dosing,
         }
+        if None in settings.values():
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="auto_dosing_unknown"
+            )
         settings[self.entity_description.key.removesuffix("_auto_dosing")] = state
         await self.coordinator.async_send_command(auto_dosing(**settings))

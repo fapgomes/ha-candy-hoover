@@ -332,6 +332,9 @@
     "appliance_unavailable": {
       "message": "The appliance is not answering, so it cannot be commanded right now."
     },
+    "auto_dosing_unknown": {
+      "message": "The machine does not report both auto dosing settings, and it takes them together, so neither can be changed right now."
+    },
     "command_failed": {
       "message": "The command failed: {error}"
     },

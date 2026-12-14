@@ -332,6 +332,9 @@
     "appliance_unavailable": {
       "message": "O aparelho não está a responder, por isso não é possível enviar-lhe comandos neste momento."
     },
+    "auto_dosing_unknown": {
+      "message": "A máquina não indica as duas definições de dosagem automática e recebe-as em conjunto, por isso nenhuma pode ser alterada neste momento."
+    },
     "command_failed": {
       "message": "O comando falhou: {error}"
     },
